@@ -135,6 +135,11 @@ class Settings(BaseSettings):
     chart_ocr_min_confidence: Decimal = Field(default=Decimal("0.6500"), ge=0, le=1)
     chart_image_min_extraction_confidence: Decimal = Field(default=Decimal("0.7500"), ge=0, le=1)
     chart_unsupported_rejection_enabled: bool = True
+    chart_setup_requests_per_minute: int = Field(default=30, ge=1, le=600)
+    chart_setup_global_requests_per_minute: int = Field(default=120, ge=1, le=10000)
+    chart_setup_max_image_bytes: int = Field(default=3_000_000, ge=1024, le=10_485_760)
+    chart_setup_max_pixels: int = Field(default=12_000_000, ge=10000, le=20_000_000)
+    chart_setup_max_concurrency: int = Field(default=2, ge=1, le=8)
     audit_timeline_max_events: int = Field(default=200, ge=1, le=500)
     audit_timeline_max_audit_events: int = Field(default=100, ge=1, le=500)
     audit_timeline_max_artifacts: int = Field(default=200, ge=1, le=500)

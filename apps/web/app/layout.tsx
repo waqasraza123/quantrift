@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import { getProductConfig } from "@/config/product";
 import "./globals.css";
 import "./marketing.css";
+import "./chart-setup.css";
 
 const product = getProductConfig();
 const inter = localFont({

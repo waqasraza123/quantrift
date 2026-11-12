@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -18,11 +19,9 @@ from app.modules.artifact_graph.routes import router as artifact_graph_router
 from app.modules.audit_timeline.routes import router as audit_timeline_router
 from app.modules.auth.email import create_verification_email_provider
 from app.modules.auth.routes import router as auth_router
-from app.modules.billing.routes import router as billing_router
-from app.modules.memberships.routes import router as memberships_router
-from app.modules.memberships.scope import workspace_scope
 from app.modules.backfill_plans.routes import router as backfill_plans_router
 from app.modules.backtest_experiments.routes import router as backtest_experiments_router
+from app.modules.billing.routes import router as billing_router
 from app.modules.candle_gap_recovery.routes import router as candle_gap_recovery_router
 from app.modules.candle_ingestion_performance.routes import (
     router as candle_ingestion_performance_router,
@@ -30,6 +29,7 @@ from app.modules.candle_ingestion_performance.routes import (
 from app.modules.candles.routes import router as candles_router
 from app.modules.capabilities.routes import router as capabilities_router
 from app.modules.chart_screenshots.routes import router as chart_screenshot_router
+from app.modules.chart_setups.routes import router as chart_setup_router
 from app.modules.cohort_drift.routes import router as cohort_drift_router
 from app.modules.confidence_calibration.routes import router as confidence_calibration_router
 from app.modules.context_packs.routes import router as context_packs_router
@@ -63,6 +63,8 @@ from app.modules.market_memory.routes import router as market_memory_router
 from app.modules.market_regimes.routes import router as market_regimes_router
 from app.modules.market_scans.routes import router as market_scans_router
 from app.modules.market_sessions.routes import router as market_sessions_router
+from app.modules.memberships.routes import router as memberships_router
+from app.modules.memberships.scope import workspace_scope
 from app.modules.news.routes import news_events_router
 from app.modules.news.routes import router as news_router
 from app.modules.notifications.routes import router as notifications_router
@@ -92,8 +94,8 @@ from app.modules.setup_context.routes import router as setup_context_router
 from app.modules.signal_digests.routes import router as signal_digests_router
 from app.modules.signal_priority.routes import router as signal_priority_router
 from app.modules.signals.routes import router as signals_router
-from app.modules.state_machines.routes import router as state_machines_router
 from app.modules.starter_content.routes import router as starter_content_router
+from app.modules.state_machines.routes import router as state_machines_router
 from app.modules.strategy_profiles.routes import router as strategy_profiles_router
 from app.modules.symbols.routes import router as symbols_router
 from app.modules.synthetic_fixtures.routes import router as synthetic_fixtures_router
@@ -149,6 +151,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = resolved_settings
     app.state.logger = logging.getLogger(resolved_settings.service_name)
     app.state.rate_limiter = create_rate_limiter(resolved_settings)
+    app.state.chart_setup_semaphore = asyncio.Semaphore(
+        resolved_settings.chart_setup_max_concurrency
+    )
     app.state.verification_email_provider = create_verification_email_provider(resolved_settings)
     if resolved_settings.cors_allowed_origins:
         app.add_middleware(
@@ -242,6 +247,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ai_intelligence_router,
         audit_timeline_router,
         chart_screenshot_router,
+        chart_setup_router,
         notifications_router,
         operator_reviews_router,
         operator_playbooks_router,

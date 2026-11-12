@@ -68,6 +68,7 @@ class ChartImageExtractionTuning:
     body_row_coverage_percent: int = 50
     max_detected_candles: int = MAX_DETECTED_CANDLES
     color_profile: ChartImageColorProfile = field(default_factory=ChartImageColorProfile)
+    candle_colors_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -311,6 +312,7 @@ def validate_tuning(tuning: ChartImageExtractionTuning) -> None:
 
 def serialize_tuning(tuning: ChartImageExtractionTuning) -> dict[str, object]:
     return {
+        "candleColorsOnly": tuning.candle_colors_only,
         "foregroundDistanceThreshold": tuning.foreground_distance_threshold,
         "candleColorDeltaThreshold": tuning.candle_color_delta_threshold,
         "minCandleChannel": tuning.min_candle_channel,
@@ -525,7 +527,7 @@ def build_foreground_mask(
             pixel = image.pixels[y][x]
             distance = color_distance(pixel, background)
             mask[y][x] = (
-                distance >= tuning.foreground_distance_threshold
+                (not tuning.candle_colors_only and distance >= tuning.foreground_distance_threshold)
                 or is_colored_candle(pixel, tuning)
                 or matches_color_profile(pixel, tuning.color_profile)
             )

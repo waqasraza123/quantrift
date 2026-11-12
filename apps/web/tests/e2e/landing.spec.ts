@@ -6,14 +6,16 @@ test.describe("QuantRift landing page", () => {
 
     await expect(
       page.getByRole("heading", {
-        name: /Production-grade AI Agents for precise trading\./i,
+        name: /Your chart\. Your next trade\./i,
       }),
     ).toBeVisible();
     await expect(page.getByRole("link", { name: /Create your account/i })).toHaveAttribute(
       "href",
       "/register",
     );
-    await expect(page.getByRole("link", { name: /Try the chart preview/i })).toHaveAttribute("href", "#product-preview");
+    await expect(page.getByRole("link", { name: /Analyze my chart/i })).toHaveAttribute("href", "#chart-analysis");
+    await expect(page.getByRole("button", { name: /Upload screenshot/i })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: /Public chart link/i })).toBeVisible();
     await expect(page.getByText("Market research and conditional paper setups. Not financial advice.")).toBeVisible();
     await expect(page.getByRole("heading", { name: /Find what matters. Review it in one place./i })).toBeVisible();
     await expect(page).toHaveTitle(/QuantRift/i);

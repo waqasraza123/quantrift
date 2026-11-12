@@ -84,7 +84,13 @@ compose evidence and paper-only plans but cannot execute trades or rewrite deter
 
 - The web product now centers Overview (`/command-center`), Markets (`/dashboard`), Setups
   (`/triage`), Scanner, and Journal. The homepage is a chart-first, product-focused presentation
-  with explicitly illustrative interactive data. Shared headers, compact statistics, responsive
+  with explicitly illustrative interactive sample data. The hero leads with “Your chart. Your next
+  trade.” and a public, stateless screenshot/link intake. Upload/drop/paste and supported TradingView
+  snapshot/Imgur image links feed `/chart-setups/preview` through a bounded web proxy. A separate
+  versioned deterministic paper policy returns conditional BUY/SELL/WAIT levels, with extraction
+  gating, optional OCR, progressive two-tick price confirmation, and no LLM/DB writes/execution.
+  This adds concrete paper levels without changing persisted signals or optional AI suggestions.
+  See `docs/chart-setup-hero.md`; tests/builds/runtime checks remain unrun. Shared headers, responsive
   setup lists, and native disclosures simplify daily pages; research/configuration/diagnostic
   routes remain accessible through secondary navigation. Setup review gives the chart and
   separate AI assessment full width. Existing URLs, workspace scoping, API contracts, and

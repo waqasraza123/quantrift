@@ -5,6 +5,7 @@ import { BrandMark } from "@/components/brand/BrandMark";
 import { ProductIcon, type ProductIconName } from "@/components/ui/ProductIcon";
 import { getProductConfig } from "@/config/product";
 import { MarketPreview } from "./MarketPreview";
+import { ChartSetupForm } from "./chart-setup/ChartSetupForm";
 
 const features: { title: string; description: string; icon: ProductIconName }[] = [
   { title: "Watchlists & market scanner", description: "Track your chosen markets and scan your watchlist for setups, so you know where to focus your chart review.", icon: "scanner" },
@@ -19,7 +20,7 @@ const questions = [
   { question: "How can AI help me review a setup?", answer: "When AI suggestions are enabled for your workspace, you can review a conditional BUY, SELL, or WAIT idea based on completed candles. BUY describes a potential long setup; SELL describes a potential short setup. You see the proposed levels, supporting evidence, and a separate risk review. Directional ideas must pass price checks and a minimum 2:1 reward-to-risk check." },
   { question: "Does QuantRift place trades?", answer: "No. QuantRift is a research workspace. It provides charts, evidence, conditional paper setups, and a journal. You make your own decisions; there is no broker execution or automatic order placement." },
   { question: "Is the preview showing live prices?", answer: "The preview on this page uses illustrative sample data. In your workspace, check timestamps and data-quality warnings to see how current an assessment is. New market data can make an earlier idea outdated." },
-  { question: "How do I get started?", answer: "Create your account, choose the markets you follow, and set up or import market data in your workspace. Build a watchlist, scan for setups, and open a chart to review the evidence. AI ideas are optional and available when enabled for your workspace." },
+  { question: "How do I get started?", answer: "Drop or paste a chart screenshot into the tool above, or enter a public TradingView snapshot link. You can get a conditional paper setup without creating an account. If the price labels cannot be read reliably, confirm two ticks on the price axis. Create an account when you want a workspace for market data, watchlists, and your journal." },
 ];
 
 export function LandingPage() {
@@ -37,11 +38,13 @@ export function LandingPage() {
 
       <section className="marketing-hero marketing-container" id="main-content">
         <div className="marketing-hero-copy">
-          <h1>Production-grade<br /><span>AI Agents</span> for<br /><span>precise trading.</span></h1>
-          <p className="marketing-intro">Easily customizable to your trading needs.</p>
-          <div className="marketing-hero-actions"><Link href="/register" className="marketing-button">Create your account<ProductIcon name="arrow" className="h-4 w-4" /></Link><a href="#product-preview" className="marketing-text-link">Try the chart preview<span aria-hidden="true">↘</span></a></div>
+          <h1>Your chart.<br /><span>Your next trade.</span></h1>
+          <p className="marketing-intro">Give us a screenshot or a chart URL. We’ll analyze the chart and help you find your next trade.</p>
+          <ul className="marketing-hero-benefits"><li><ProductIcon name="check" />Entry zone, stop loss & targets</li><li><ProductIcon name="check" />Clear reasons to take a setup or wait</li><li><ProductIcon name="check" />No signup or broker connection</li></ul>
+          <div className="marketing-hero-actions"><a href="#chart-analysis" className="marketing-button">Analyze my chart<ProductIcon name="arrow" className="h-4 w-4" /></a><Link href="/register" className="marketing-text-link">Create your account<ProductIcon name="arrow" className="h-4 w-4" /></Link></div>
+          <p className="marketing-hero-status">Start with a screenshot or a public snapshot link. Confirm the price scale only if needed.</p>
         </div>
-        <div id="product-preview" className="marketing-hero-preview"><MarketPreview /><p className="marketing-preview-caption">Explore the preview: switch markets or toggle the chart levels.</p></div>
+        <div id="product-preview" className="marketing-hero-preview"><ChartSetupForm /><details className="marketing-sample-setup"><summary>Explore a sample setup</summary><MarketPreview /><p className="marketing-preview-caption">Illustrative sample. Switch markets or toggle the chart levels.</p></details></div>
       </section>
 
       <div className="marketing-principles"><div className="marketing-container"><span><ProductIcon name="chart" />Charts with context</span><span><ProductIcon name="layers" />Evidence behind the idea</span><span><ProductIcon name="shield" />A separate risk review</span><span><ProductIcon name="journal" />A record of your thinking</span></div></div>

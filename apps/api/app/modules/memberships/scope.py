@@ -19,6 +19,7 @@ active_workspace: ContextVar[UUID | None] = ContextVar("active_workspace", defau
 PUBLIC_PATHS = frozenset({
     "/auth/register", "/auth/login", "/auth/email/verify", "/auth/email/resend",
     "/billing/plans", "/billing/webhook", "/openapi.json", "/docs", "/redoc",
+    "/chart-setups/preview",
 })
 
 
