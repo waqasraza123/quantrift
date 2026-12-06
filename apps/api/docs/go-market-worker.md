@@ -197,3 +197,18 @@ The existing Python provider polling API remains available and unchanged.
 - COPY-optimized candle write path after DB contract review.
 - More detailed provider health reconciliation.
 - Deeper engine execution record linkage for market data jobs.
+
+## Continuous Binance integration
+
+The worker now multiplexes Binance subscription streams on one bounded socket per process, with
+paced control messages, ping/pong deadlines, shared dial cooldown, and bounded consumer buffers.
+`MARKET_WORKER_LIVE_STREAM_MAX_SUBSCRIPTIONS=400` limits owned subscriptions independently of REST
+job concurrency. Expired/stale leases are reclaimable; live discovery continues while streams run.
+Final timestamps never regress, final conflicts retain diagnostics, and live candle rows link to
+recorded events. Candle writes and conflict records commit together under source/symbol/timeframe
+transaction locks shared with Python monitoring handoffs. Price/volume precision is validated before
+PostgreSQL can round it. REST rate limits honor `Retry-After` in provider pacing and job retry timing.
+
+For opt-in manual/automatic USDT selection, initial history, outage recovery, deterministic scans,
+API health, Compose/native commands, and test commands, use [Live Runtime](live-runtime.md#continuous-binance-monitoring-phase-1).
+Python owns monitoring orchestration; Go owns Binance WebSockets. No trading credentials are used.

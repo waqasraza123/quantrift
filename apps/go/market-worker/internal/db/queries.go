@@ -28,6 +28,7 @@ var ExpectedTables = []string{
 
 var RequiredColumns = map[string][]string{
 	"candles": {
+		"live_feed_event_id",
 		"id",
 		"workspace_id",
 		"symbol_id",

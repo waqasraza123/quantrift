@@ -40,12 +40,12 @@ select lfs.id, lfs.workspace_id, lfs.source_id, lfs.symbol_id, symbols.symbol,
 	lfs.worker_id, lfs.created_at
 from live_feed_subscriptions lfs
 join symbols on symbols.id = lfs.symbol_id
-where lfs.status = 'active'
+where lfs.status in ('active', 'stale')
+	and lfs.provider = 'binance'
 	and (lfs.worker_id is null or lfs.lease_expires_at is null or lfs.lease_expires_at <= now())
-	and ($2 <= 0 or lfs.last_message_at is null or lfs.last_message_at >= now() - $2)
 order by lfs.created_at asc
 limit $1
-`, limit, r.staleAfter)
+`, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -155,10 +155,9 @@ func (r *Repository) AcquireLease(ctx context.Context, subscriptionID uuid.UUID,
 update live_feed_subscriptions
 set worker_id = $2, lease_expires_at = $3, updated_at = now()
 where id = $1
-	and status = 'active'
+	and status in ('active', 'stale')
 	and (
 		worker_id is null
-		or worker_id = $2
 		or lease_expires_at is null
 		or lease_expires_at <= now()
 	)
@@ -178,6 +177,8 @@ update live_feed_subscriptions
 set lease_expires_at = $3, updated_at = now()
 where id = $1
 	and worker_id = $2
+	and status in ('active', 'stale')
+	and lease_expires_at > now()
 `, subscriptionID, workerID, expiresAt)
 	if err != nil {
 		return false
@@ -238,7 +239,7 @@ func (r *Repository) RecordFinalCandle(ctx context.Context, subscriptionID uuid.
 	}
 	_, err := r.pool.Exec(ctx, `
 update live_feed_subscriptions
-set last_final_candle_at = $2,
+set last_final_candle_at = greatest(last_final_candle_at, $2),
 	status = case when status = 'stale' then 'active' else status end,
 	last_error = case when status = 'stale' then null else last_error end,
 	updated_at = now()
@@ -311,13 +312,13 @@ select exists (
 	where workspace_id = $1
 		and source_id = $2
 		and symbol_id = $3
-		and provider = $4
-		and timeframe = $5
-		and start_time = $6
-		and end_time = $7
+		and provider = 'binance_public_rest'
+		and timeframe = $4
+		and start_time = $5
+		and end_time = $6
 		and status in ('pending', 'running')
 )
-`, subscription.WorkspaceID, subscription.SourceID, subscription.SymbolID, subscription.Provider, subscription.Timeframe, startTime, endTime).Scan(&exists)
+`, subscription.WorkspaceID, subscription.SourceID, subscription.SymbolID, subscription.Timeframe, startTime, endTime).Scan(&exists)
 	return exists, err
 }
 
@@ -339,9 +340,9 @@ insert into provider_polling_requests (
 	status, start_time, end_time, request_metadata_json, response_metadata_json,
 	error_message, started_at, completed_at, created_at, updated_at
 ) values (
-	$1, $2, $3, $4, $5, $6, $7,
-	'pending', $8, $9,
-	$10,
+	$1, $2, $3, $4, 'binance_public_rest', $5, $6,
+	'pending', $7, $8,
+	$9,
 	'{}'::jsonb,
 	null,
 	null,
@@ -351,7 +352,7 @@ insert into provider_polling_requests (
 )
 on conflict do nothing
 returning id
-`, uuid.New(), subscription.WorkspaceID, subscription.SourceID, subscription.SymbolID, subscription.Provider, providerSymbol, subscription.Timeframe, startTime, endTime, map[string]any{
+`, uuid.New(), subscription.WorkspaceID, subscription.SourceID, subscription.SymbolID, providerSymbol, subscription.Timeframe, startTime, endTime, map[string]any{
 		"requestedByGoWorker": true,
 		"requestSource":       "go_market_worker_live",
 		"subscriptionId":      subscription.ID.String(),

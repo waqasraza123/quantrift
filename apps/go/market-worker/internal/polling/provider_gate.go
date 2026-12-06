@@ -12,6 +12,7 @@ type ProviderGate struct {
 	mu             sync.Mutex
 	semaphores     map[string]chan struct{}
 	lastStarted    map[string]time.Time
+	blockedUntil map[string]time.Time
 }
 
 func NewProviderGate(maxConcurrency int, minInterval time.Duration) *ProviderGate {
@@ -26,6 +27,7 @@ func NewProviderGate(maxConcurrency int, minInterval time.Duration) *ProviderGat
 		minInterval:    minInterval,
 		semaphores:     map[string]chan struct{}{},
 		lastStarted:    map[string]time.Time{},
+		blockedUntil: map[string]time.Time{},
 	}
 }
 
@@ -59,12 +61,12 @@ func (g *ProviderGate) semaphore(provider string) chan struct{} {
 }
 
 func (g *ProviderGate) waitForPace(ctx context.Context, provider string) error {
-	if g.minInterval <= 0 {
-		return nil
-	}
 	for {
 		g.mu.Lock()
 		next := g.lastStarted[provider].Add(g.minInterval)
+		if g.blockedUntil[provider].After(next) {
+			next = g.blockedUntil[provider]
+		}
 		wait := time.Until(next)
 		if wait <= 0 {
 			g.lastStarted[provider] = time.Now().UTC()
@@ -84,5 +86,14 @@ func (g *ProviderGate) waitForPace(ctx context.Context, provider string) error {
 			return ctx.Err()
 		case <-timer.C:
 		}
+	}
+}
+
+func (g *ProviderGate) Pause(provider string, delay time.Duration) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	until := time.Now().Add(delay)
+	if until.After(g.blockedUntil[provider]) {
+		g.blockedUntil[provider] = until
 	}
 }

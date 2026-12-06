@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/waqasraza123/quantrift/apps/go/market-worker/internal/jobs"
+	"github.com/waqasraza123/quantrift/apps/go/market-worker/internal/providers"
 )
 
 func (r *Runner) handleJob(ctx context.Context, job jobs.Job) error {
@@ -37,7 +38,12 @@ func (r *Runner) handleJob(ctx context.Context, job jobs.Job) error {
 		writeCtx, cancel := r.writeContext(ctx)
 		defer cancel()
 		if retryableError(code, err) {
-			_ = r.repository.FailJob(writeCtx, job, code, err.Error(), r.config.RetryBackoff)
+			delay := r.config.RetryBackoff
+			var providerError providers.ProviderError
+			if errors.As(err, &providerError) && providerError.RetryAfter > delay {
+				delay = providerError.RetryAfter
+			}
+			_ = r.repository.FailJob(writeCtx, job, code, err.Error(), delay)
 		} else {
 			_ = r.repository.FailJobTerminal(writeCtx, job, code, err.Error())
 		}

@@ -16,6 +16,19 @@ compose evidence and paper-only plans but cannot execute trades or rewrite deter
 
 ## Current Architecture
 
+- Phase 1 continuous Binance Spot/USDT monitoring is implemented under `market_monitoring`, opt-in
+  through `BINANCE_MONITORING_ENABLED` plus a workspace configuration. Manual/automatic liquid
+  universes reuse a separate managed watchlist, existing symbols, polling, live subscriptions,
+  quality/conflict diagnostics, provider health, and deterministic scanner artifacts. REST history
+  enters an `api_polling` source before an audited validated snapshot handoff to the live source;
+  analysis always specifies that source. The existing scan worker coordinates resumable backfill,
+  gap recovery, timeframe freshness, and LLM-free 5m scans. Go multiplexes Binance streams with
+  bounded buffers/control pacing, leases, reconnect cooldown/jitter, and restart recovery; Python
+  runtime leases exclude Binance. Transaction locks and unique scan candle identity protect
+  ingestion/scans across restarts. Migration `202612061200_market_monitoring` adds monitoring config
+  and nullable unique scan candle keys; not applied in this task. Tests added but not executed;
+  latest user instruction prohibits tests/builds/checks. Runbook: `apps/api/docs/live-runtime.md`.
+
 - Empty authenticated workspaces now prepare labeled, editable starter research by default via
   `starter_content` and `STARTER_CONTENT_ENABLED=true`. Existing market data is preserved. The
   source-isolated template includes BTC/ETH candles for seven timeframes, deterministic hourly

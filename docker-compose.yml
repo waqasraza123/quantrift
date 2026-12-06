@@ -38,9 +38,11 @@ services:
     environment:
       APP_ENV: development
       DATABASE_URL: postgresql://trading:trading@postgres:5432/trading_intelligence
+      DIRECT_URL: postgresql://trading:trading@postgres:5432/trading_intelligence
       REDIS_URL: redis://redis:6379/0
       CORS_ALLOWED_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
       RATE_LIMIT_ENABLED: "false"
+      BINANCE_MONITORING_ENABLED: ${BINANCE_MONITORING_ENABLED:-false}
     ports:
       - "8000:8000"
     depends_on:
@@ -100,6 +102,8 @@ services:
         condition: service_healthy
 
   market-scan-worker:
+    stop_grace_period: 45s
+    restart: unless-stopped
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -114,6 +118,8 @@ services:
       DATABASE_URL: postgresql://trading:trading@postgres:5432/trading_intelligence
       REDIS_URL: redis://redis:6379/0
       MARKET_SCAN_WORKER_ENABLED: "true"
+      MARKET_SCAN_WORKER_POLL_SECONDS: "10"
+      BINANCE_MONITORING_ENABLED: ${BINANCE_MONITORING_ENABLED:-false}
     command: ["python", "-m", "app.workers.market_scan_worker"]
     depends_on:
       postgres:
@@ -138,7 +144,7 @@ services:
       REASONING_ACTION_WORKER_ENABLED: "true"
       NOTIFICATION_WORKER_ENABLED: "true"
       MARKET_SCAN_WORKER_ENABLED: "true"
-      WORKER_SUPERVISOR_COMPONENTS: reasoning_actions,notifications,market_scans
+      WORKER_SUPERVISOR_COMPONENTS: reasoning_actions,notifications
     command: ["python", "-m", "app.workers.supervisor"]
     depends_on:
       postgres:
@@ -185,6 +191,8 @@ services:
         condition: service_healthy
 
   go-market-worker:
+    stop_grace_period: 45s
+    restart: unless-stopped
     build:
       context: .
       dockerfile: apps/go/market-worker/Dockerfile
@@ -194,6 +202,11 @@ services:
       DATABASE_URL: postgresql://trading:trading@postgres:5432/trading_intelligence
       MARKET_WORKER_QUEUE_NAME: market-data
       MARKET_WORKER_HEALTH_ADDR: :8091
+      MARKET_WORKER_ENABLE_LIVE_STREAM: ${BINANCE_MONITORING_ENABLED:-false}
+      MARKET_WORKER_LIVE_STREAM_MAX_SUBSCRIPTIONS: ${MARKET_WORKER_LIVE_STREAM_MAX_SUBSCRIPTIONS:-400}
+      MARKET_WORKER_LIVE_STREAM_CLAIM_BATCH_SIZE: "60"
+      MARKET_WORKER_LIVE_STREAM_MESSAGE_BUFFER: "64"
+      MARKET_WORKER_LIVE_STREAM_GAP_RECOVERY: "false"
     ports:
       - "8091:8091"
     depends_on:

@@ -271,6 +271,7 @@ class ScheduledScanRun(Base):
     )
     status: Mapped[str] = mapped_column(String(32), nullable=False)
     scan_mode: Mapped[str] = mapped_column(String(32), nullable=False)
+    candle_key: Mapped[str | None] = mapped_column(String(240), nullable=True, unique=True)
     scheduled_for: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -156,6 +156,7 @@ class MarketScanRepository:
             select(ScheduledScanConfig)
             .where(
                 ScheduledScanConfig.status == ScheduledScanConfigStatus.ACTIVE.value,
+                ScheduledScanConfig.metadata_json['managedBy'].as_string().is_distinct_from('market_monitoring'),
                 ScheduledScanConfig.next_run_at.is_not(None),
                 ScheduledScanConfig.next_run_at <= now,
             )

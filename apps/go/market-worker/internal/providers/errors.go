@@ -1,6 +1,9 @@
 package providers
 
+import "time"
+
 type ProviderError struct {
+	RetryAfter time.Duration
 	Code    string
 	Message string
 }

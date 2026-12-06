@@ -62,7 +62,10 @@ class BinanceLiveProvider(LiveProvider):
                 close=Decimal(str(kline_payload["c"])),
                 volume=Decimal(str(kline_payload["v"])),
             )
-            is_final = bool(kline_payload.get("x", False))
+            final_flag = kline_payload.get("x")
+            if not isinstance(final_flag, bool):
+                raise ValueError('Binance finalization flag must be boolean')
+            is_final = final_flag
         except (KeyError, TypeError, ValueError) as error:
             raise AppError(
                 422,

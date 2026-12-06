@@ -7,6 +7,7 @@ from uuid import uuid4
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
+from app.modules.market_monitoring.runtime import monitoring_tick
 from app.modules.market_scans.scanner import MarketScanExecutor
 from app.modules.runtime_supervisor.heartbeats import RuntimeWorkerHeartbeatClient
 
@@ -65,6 +66,7 @@ class MarketScanWorkerRuntime:
                 "batch_size": self.settings.market_scan_worker_batch_size,
             },
         )
+        await monitoring_tick(self.session_factory, self.settings, heartbeat=self.heartbeat)
         async with self.session_factory() as session:
             runs = await MarketScanExecutor(session, settings=self.settings).run_due_scan_configs(
                 limit=self.settings.market_scan_worker_batch_size,

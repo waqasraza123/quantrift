@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from app.modules.candles.timeframes import Timeframe, timeframe_duration
 from app.modules.live.models import LiveFeedSubscription
 
 
@@ -19,4 +20,7 @@ def subscription_is_stale(
     if message_reference + timedelta(seconds=policy.message_stale_after_seconds) < now:
         return True
     final_reference = subscription.last_final_candle_at or subscription.created_at
-    return final_reference + timedelta(seconds=policy.final_candle_stale_after_seconds) < now
+    duration = timeframe_duration(Timeframe(subscription.timeframe))
+    threshold = max(timedelta(seconds=policy.final_candle_stale_after_seconds),
+                    duration + timedelta(seconds=policy.message_stale_after_seconds))
+    return final_reference + threshold < now

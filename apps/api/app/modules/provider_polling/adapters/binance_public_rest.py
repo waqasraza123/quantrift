@@ -2,6 +2,7 @@ import asyncio
 import json
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
+from email.utils import parsedate_to_datetime
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -81,11 +82,17 @@ def fetch_json_payload(url: str, timeout_seconds: int, user_agent: str) -> objec
     request = Request(url, headers={"User-Agent": user_agent})
     try:
         with urlopen(request, timeout=timeout_seconds) as response:
-            return json.loads(response.read().decode("utf-8"))
+            payload = response.read(16 * 1024 * 1024 + 1)
+            if len(payload) > 16 * 1024 * 1024:
+                raise ProviderPollingAdapterException('binance_response_too_large',
+                                                      'Binance response exceeds public data size limit')
+            return json.loads(payload.decode("utf-8"))
     except HTTPError as error:
         raise ProviderPollingAdapterException(
             "binance_http_error",
             f"Binance request failed with HTTP status {error.code}",
+            retry_after_seconds=retry_after_seconds(error.headers.get('Retry-After') if error.headers else None)
+            if error.code in {418, 429, 503} else None,
         ) from error
     except URLError as error:
         raise ProviderPollingAdapterException(
@@ -141,3 +148,15 @@ def raw_item_to_json(item: object, error: Exception) -> dict[str, Any]:
     if isinstance(item, list):
         return {"item": [str(value) for value in item], "error": str(error)}
     return {"item": str(item), "error": str(error)}
+
+
+def retry_after_seconds(value: str | None) -> int:
+    if value is None:
+        return 60
+    try:
+        return max(1, int(value))
+    except ValueError:
+        try:
+            return max(1, int((parsedate_to_datetime(value) - datetime.now(UTC)).total_seconds()))
+        except (TypeError, ValueError, OverflowError):
+            return 60

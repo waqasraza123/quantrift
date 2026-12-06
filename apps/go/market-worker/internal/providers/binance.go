@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -46,10 +47,14 @@ func (p *BinancePublicRESTProvider) FetchCandles(ctx context.Context, request Fe
 	}
 	defer response.Body.Close()
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return FetchCandlesResult{}, NewProviderError("binance_http_error", fmt.Sprintf("Binance request failed with HTTP status %d", response.StatusCode))
+		failure := NewProviderError("binance_http_error", fmt.Sprintf("Binance request failed with HTTP status %d", response.StatusCode))
+		if response.StatusCode == 418 || response.StatusCode == 429 || response.StatusCode == 503 {
+			failure.RetryAfter = binanceRetryAfter(response.Header.Get("Retry-After"))
+		}
+		return FetchCandlesResult{}, failure
 	}
 	var payload []any
-	if err := json.NewDecoder(response.Body).Decode(&payload); err != nil {
+	if err := json.NewDecoder(io.LimitReader(response.Body, 16*1024*1024)).Decode(&payload); err != nil {
 		return FetchCandlesResult{}, NewProviderError("invalid_binance_json", "Binance response was not valid JSON")
 	}
 	nowMs := time.Now().UTC().UnixMilli()
@@ -155,4 +160,14 @@ func stringValue(value any) string {
 	default:
 		return fmt.Sprint(typed)
 	}
+}
+
+func binanceRetryAfter(value string) time.Duration {
+	if seconds, err := strconv.Atoi(value); err == nil && seconds > 0 {
+		return time.Duration(seconds)*time.Second
+	}
+	if until, err := http.ParseTime(value); err == nil && time.Until(until) > 0 {
+		return time.Until(until)
+	}
+	return time.Minute
 }

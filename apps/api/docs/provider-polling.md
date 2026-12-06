@@ -188,3 +188,12 @@ Provider polling stores normalized candles through the shared candle path. Those
 used by multi-timeframe aggregation, analysis, reports, and backtest experiments, but polling does not
 run analysis, trigger scheduled scans, mutate signals, require provider secrets at startup, or interact
 with broker execution.
+
+## Continuous monitoring handoff
+
+Opt-in Binance monitoring uses this existing validated REST path for backfill and gap recovery.
+It keeps an `api_polling` provenance source, then explicitly validates finalized history again into
+its managed live source through an audited snapshot. Analysis never silently merges source IDs.
+HTTP rate-limit responses retain `Retry-After` metadata for the coordinator's persisted cooldown.
+The independent manual polling API and its source-type restriction remain unchanged.
+See [Live Runtime](live-runtime.md#continuous-binance-monitoring-phase-1) for setup and operations.

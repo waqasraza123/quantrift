@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gorilla/websocket"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -27,6 +27,7 @@ var (
 )
 
 type Service struct {
+	transport *binanceTransport
 	cfg       config.Config
 	repo      *Repository
 	validator *candles.SymbolSourceValidator
@@ -36,7 +37,12 @@ type Service struct {
 }
 
 func NewService(pool *pgxpool.Pool, capabilities db.Capabilities, cfg config.Config, logger *slog.Logger, metrics *health.Metrics) *Service {
+	transport := newBinanceTransport(cfg.BinanceLiveWebSocketBaseURL, cfg.LiveStreamReadTimeout, cfg.LiveStreamMessageBuffer, cfg.LiveStreamMaxSubscriptions)
+	transport.reconnectDelay = cfg.LiveStreamReconnectDelay
+	transport.maxReconnectDelay = cfg.LiveStreamMaxReconnectDelay
+	transport.jitterPercent = cfg.LiveStreamReconnectJitterPercent
 	return &Service{
+		transport: transport,
 		cfg:       cfg,
 		repo:      NewRepository(pool, capabilities, cfg.LiveStreamStaleAfter),
 		validator: candles.NewSymbolSourceValidator(pool),
@@ -162,8 +168,7 @@ func (s *Service) Process(ctx context.Context, subscription Subscription) error 
 			}
 			return nil
 		}
-		streamURL := strings.TrimRight(s.cfg.BinanceLiveWebSocketBaseURL, "/")
-		conn, err := websocket.DefaultDialer.Dial(streamURL, nil)
+		consumer, err := s.transport.attach(ctx, provider, subscription.Timeframe)
 		if err != nil {
 			reconnectAttempts++
 			exceeded, err := s.reconnectBudgetExceeded(ctx, subscription, reconnectAttempts)
@@ -190,36 +195,12 @@ func (s *Service) Process(ctx context.Context, subscription Subscription) error 
 			}
 			continue
 		}
-		if err := s.subscribeBinance(conn, provider, subscription.Timeframe); err != nil {
-			_ = conn.Close()
-			reconnectAttempts++
-			exceeded, err := s.reconnectBudgetExceeded(ctx, subscription, reconnectAttempts)
-			if err != nil {
-				if s.metrics != nil {
-					s.metrics.RecordLiveSubscriptionRunFailed()
-				}
-				return err
-			}
-			if exceeded {
-				if s.metrics != nil {
-					s.metrics.RecordLiveSubscriptionRunFailed()
-				}
-				return nil
-			}
-			reconnectDelay := s.liveReconnectDelay(reconnectAttempts - 1)
-			s.logger.Warn("live_subscription_subscribe_failed", "subscriptionId", subscription.ID.String(), "error", err)
-			if s.metrics != nil {
-				s.metrics.RecordLiveReconnect()
-			}
-			s.logger.Info("live_subscription_reconnect_wait", "subscriptionId", subscription.ID.String(), "attempt", reconnectAttempts, "delaySeconds", int(reconnectDelay.Seconds()))
-			if err := s.waitForLiveReconnect(ctx, reconnectDelay); err != nil {
-				return err
-			}
-			continue
+		connectedAt := time.Now()
+		streamErr := s.consume(ctx, consumer, subscription, provider, timeframe, readTimeout, state)
+		consumer.close()
+		if time.Since(connectedAt) >= readTimeout {
+			reconnectAttempts = 0
 		}
-		reconnectAttempts = 0
-		streamErr := s.consume(ctx, conn, subscription, provider, timeframe, readTimeout, state)
-		_ = conn.Close()
 		if errors.Is(streamErr, errLiveSubscriptionStopped) {
 			if s.metrics != nil {
 				s.metrics.RecordLiveSubscriptionRunCompleted()
@@ -389,43 +370,28 @@ func (s *Service) applyReconnectJitter(baseDelay time.Duration) time.Duration {
 
 func (s *Service) consume(
 	ctx context.Context,
-	conn *websocket.Conn,
+	consumer *streamConsumer,
 	subscription Subscription,
 	providerSymbol string,
 	timeframe candles.Timeframe,
 	readTimeout time.Duration,
 	state candles.SymbolSourceState,
 ) error {
-	defer conn.Close()
-	bufferSize := s.cfg.LiveStreamMessageBuffer
-	if bufferSize <= 0 {
-		bufferSize = 1
-	}
-	messageBuffer := make(chan []byte, bufferSize)
-	errorC := make(chan error, 1)
-	go func() {
-		defer close(messageBuffer)
-		for {
-			deadline := time.Now().UTC().Add(readTimeout)
-			_ = conn.SetReadDeadline(deadline)
-			_, rawMessage, err := conn.ReadMessage()
-			if err != nil {
-				errorC <- err
-				return
-			}
-			select {
-			case messageBuffer <- rawMessage:
-			default:
-				s.logger.Warn("live_subscription_message_dropped", "subscriptionId", subscription.ID.String())
-				if s.metrics != nil {
-					s.metrics.RecordLiveMessageDrop()
-				}
-			}
-		}
-	}()
+	defer consumer.close()
+	messageBuffer := consumer.messages
+	errorC := consumer.errors
 	var run = candles.RunContext{}
 	runInitialized := false
 	runCounts := candles.WriteCounts{}
+	defer func() {
+		if runInitialized {
+			cleanupCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			if err := s.writer.FinishRun(cleanupCtx, run, runCounts, false); err != nil {
+				s.logger.Warn("live_ingestion_diagnostics_finish_failed", "subscriptionId", subscription.ID, "error", err)
+			}
+		}
+	}()
 	parseFailureCount := 0
 	for {
 		select {
@@ -451,6 +417,21 @@ func (s *Service) consume(
 			}
 			parsedEvent, parseErr := ParseBinanceMessage(rawMessage, subscription)
 			eventStatus := EventStatusIgnored
+			if parseErr == nil && parsedEvent.Type == EventTypeCandlePartial &&
+				subscription.ConfigJSON["persistPartialCandles"] == false {
+				if _, err := s.repo.RecordHeartbeat(ctx, subscription.ID, parsedEvent.ProviderTimestamp); err != nil {
+					return err
+				}
+				loaded, err := s.repo.LoadSubscription(ctx, subscription.ID)
+				if err != nil {
+					return err
+				}
+				subscription = loaded
+				if isLiveSubscriptionStopped(subscription.Status) {
+					return errLiveSubscriptionStopped
+				}
+				continue
+			}
 			eventID, recorded, recErr := s.repo.CreateEvent(ctx, subscription, parsedEvent.Type, parsedEvent.ProviderTimestamp, parsedEvent.Payload)
 			if recErr != nil {
 				return recErr
@@ -531,6 +512,11 @@ func (s *Service) consume(
 				}
 			}
 			if parsedEvent.Candle != nil {
+				if recorded {
+					parsedEvent.Candle.OriginReferenceID = &eventID
+				} else {
+					parsedEvent.Candle.OriginReferenceID = nil
+				}
 				if !runInitialized {
 					startedRun, err := s.writer.StartRun(ctx, subscription.WorkspaceID, subscription.SourceID, subscription.SymbolID, subscription.Timeframe, nil)
 					if err != nil {
@@ -544,6 +530,8 @@ func (s *Service) consume(
 						continue
 					}
 					run = startedRun
+					run.SubscriptionID = &subscription.ID
+					run.WorkerID = s.cfg.WorkerID
 					runInitialized = true
 					if s.metrics != nil {
 						s.metrics.RecordLiveSubscriptionStarted()
@@ -574,6 +562,9 @@ func (s *Service) consume(
 				runCounts.Invalid += writeCounts.Invalid
 				runCounts.Failed += writeCounts.Failed
 				runCounts.Batches += writeCounts.Batches
+				if errors.Is(writeErr, candles.ErrLiveLeaseLost) {
+					return errLiveSubscriptionStopped
+				}
 				if writeErr != nil {
 					runCounts.Failed += 1
 					if recorded {
@@ -584,8 +575,11 @@ func (s *Service) consume(
 					}
 					continue
 				}
+				finalConflict := false
 				for _, conflict := range conflicts {
 					if parsedEvent.Type == EventTypeCandleFinal && conflict.Type == "final_conflict" {
+						finalConflict = true
+						eventStatus = EventStatusFailed
 						if recorded {
 							_ = s.repo.UpdateEventStatus(ctx, eventID, EventStatusFailed, conflict.Type)
 						}
@@ -598,6 +592,9 @@ func (s *Service) consume(
 						eventStatus = EventStatusIgnored
 					}
 				}
+				if finalConflict {
+					continue
+				}
 				if parsedEvent.Type == EventTypeCandleFinal {
 					if err := s.repo.RecordFinalCandle(ctx, subscription.ID, parsedEvent.Candle.Timestamp); err != nil {
 						if recorded {
@@ -608,13 +605,17 @@ func (s *Service) consume(
 						}
 						continue
 					}
-					if s.cfg.LiveStreamGapRecovery {
-						_ = s.requestGap(ctx, subscription, providerSymbol, timeframe, parsedEvent.Candle.Timestamp)
+					if s.cfg.LiveStreamGapRecovery && subscription.ConfigJSON["monitoringConfigId"] == nil {
+						if err := s.requestGap(ctx, subscription, providerSymbol, timeframe, parsedEvent.Candle.Timestamp); err != nil {
+							s.logger.Warn("live_gap_request_failed", "subscriptionId", subscription.ID, "error", err)
+						}
 					}
-					subscription.LastFinalCandle = &parsedEvent.Candle.Timestamp
+					if subscription.LastFinalCandle == nil || parsedEvent.Candle.Timestamp.After(*subscription.LastFinalCandle) {
+						subscription.LastFinalCandle = &parsedEvent.Candle.Timestamp
+					}
 				}
 				if s.metrics != nil {
-					s.metrics.RecordLiveCandlesWritten(runCounts.Inserted + runCounts.Updated)
+					s.metrics.RecordLiveCandlesWritten(writeCounts.Inserted + writeCounts.Updated)
 				}
 			}
 			if recorded {
@@ -652,25 +653,6 @@ func (s *Service) resolveProviderSymbol(subscription Subscription) (string, erro
 	return parseProviderSymbolOrDefault(subscription.ConfigJSON, subscription.Symbol)
 }
 
-func (s *Service) subscribeBinance(conn *websocket.Conn, providerSymbol string, timeframe string) error {
-	stream := fmt.Sprintf("%s@kline_%s", strings.ToLower(providerSymbol), strings.ToLower(timeframe))
-	now := time.Now().UTC().UnixNano()
-	request := map[string]any{
-		"method": "SUBSCRIBE",
-		"params": []string{stream},
-		"id":     now,
-	}
-	_ = conn.SetWriteDeadline(time.Now().UTC().Add(10 * time.Second))
-	if err := conn.WriteJSON(request); err != nil {
-		return err
-	}
-	_, _, err := conn.ReadMessage()
-	if err != nil {
-		return err
-	}
-	return nil
-}
-
 func (s *Service) requestGap(
 	ctx context.Context,
 	subscription Subscription,
@@ -679,6 +661,10 @@ func (s *Service) requestGap(
 	finalAt time.Time,
 ) error {
 	if !s.cfg.LiveStreamGapRecovery || subscription.LastFinalCandle == nil {
+		return nil
+	}
+	pollingSource := uniqueID(subscription.ConfigJSON["pollingSourceId"])
+	if pollingSource == uuid.Nil {
 		return nil
 	}
 	if s.cfg.LiveStreamGapAfter > 0 && time.Since(*subscription.LastFinalCandle) < s.cfg.LiveStreamGapAfter {
@@ -696,7 +682,9 @@ func (s *Service) requestGap(
 	if missingCandles > s.cfg.LiveStreamGapRequestLimit {
 		return nil
 	}
-	created, err := s.repo.CreateGapRequest(ctx, subscription, nextExpected, finalAt, providerSymbol)
+	requestSubscription := subscription
+	requestSubscription.SourceID = pollingSource
+	created, err := s.repo.CreateGapRequest(ctx, requestSubscription, nextExpected, finalAt.Add(-time.Duration(timeframe.Seconds)*time.Second), providerSymbol)
 	if err != nil || !created {
 		return err
 	}
@@ -757,4 +745,8 @@ func fallbackCandleFromEvent(event ParsedEvent, subscription Subscription, timef
 		OriginReferenceID: &subscription.ID,
 		ProviderMetadata:  map[string]any{"provider": "binance"},
 	}
+}
+
+func (s *Service) Close() {
+	s.transport.shutdown()
 }

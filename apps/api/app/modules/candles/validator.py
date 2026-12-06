@@ -1,3 +1,5 @@
+from decimal import Decimal, localcontext
+
 from app.modules.candles.schemas import (
     CandleOriginType,
     CandleValidationCode,
@@ -40,6 +42,18 @@ def validate_candle(
                 field_name="timestamp",
             )
         )
+    for field_name, code, integer_digits in (
+        ('open', CandleValidationCode.INVALID_OPEN, 14),
+        ('high', CandleValidationCode.INVALID_HIGH, 14),
+        ('low', CandleValidationCode.INVALID_LOW, 14),
+        ('close', CandleValidationCode.INVALID_CLOSE, 14),
+        ('volume', CandleValidationCode.INVALID_VOLUME, 20),
+    ):
+        value = getattr(candle, field_name)
+        if isinstance(value, Decimal) and not fits_candle_precision(value, integer_digits):
+            issues.append(CandleValidationIssue(
+                code=code, message=f'{field_name} exceeds candle storage precision', field_name=field_name,
+            ))
     issues.extend(validate_origin_reference(candle, data_source))
     return CandleValidationResult(is_valid=len(issues) == 0, issues=issues)
 
@@ -76,3 +90,11 @@ def source_type_for_origin(origin_type: CandleOriginType) -> DataSourceType:
             return DataSourceType.CHART_SCREENSHOT
         case CandleOriginType.DERIVED_AGGREGATION:
             return DataSourceType.DERIVED_AGGREGATION
+
+
+def fits_candle_precision(value: Decimal, integer_digits: int) -> bool:
+    if not value.is_finite() or value.copy_abs() >= Decimal(10) ** integer_digits:
+        return False
+    with localcontext() as context:
+        context.prec = 40
+        return value == value.quantize(Decimal('0.0000000001'))

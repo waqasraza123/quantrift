@@ -39,6 +39,7 @@ type Config struct {
 	EnableLiveStream         bool
 	LiveStreamClaimInterval  time.Duration
 	LiveStreamClaimBatchSize int
+	LiveStreamMaxSubscriptions int
 	LiveStreamLeaseDuration  time.Duration
 	LiveStreamReconnectDelay time.Duration
 	LiveStreamMaxReconnectDelay time.Duration
@@ -84,6 +85,7 @@ func Load() (Config, error) {
 		EnableMockProvider:       envBool("MARKET_WORKER_ENABLE_MOCK_PROVIDER", true),
 		EnableLiveStream:         envBool("MARKET_WORKER_ENABLE_LIVE_STREAM", true),
 		LiveStreamClaimInterval:  time.Duration(envInt("MARKET_WORKER_LIVE_STREAM_CLAIM_INTERVAL_SECONDS", 5)) * time.Second,
+		LiveStreamMaxSubscriptions: envInt("MARKET_WORKER_LIVE_STREAM_MAX_SUBSCRIPTIONS", 400),
 		LiveStreamClaimBatchSize: envInt("MARKET_WORKER_LIVE_STREAM_CLAIM_BATCH_SIZE", batchSize),
 		LiveStreamLeaseDuration:  time.Duration(envInt("MARKET_WORKER_LIVE_STREAM_LEASE_SECONDS", 90)) * time.Second,
 		LiveStreamReconnectDelay: time.Duration(envInt("MARKET_WORKER_LIVE_STREAM_RECONNECT_SECONDS", 5)) * time.Second,
@@ -129,6 +131,9 @@ func Load() (Config, error) {
 	}
 	if cfg.ProviderRequestStaleAfter < 0 {
 		return Config{}, fmt.Errorf("MARKET_WORKER_PROVIDER_REQUEST_STALE_SECONDS must be zero or positive")
+	}
+	if cfg.LiveStreamMaxSubscriptions < 1 || cfg.LiveStreamMaxSubscriptions > 1024 {
+		return Config{}, fmt.Errorf("MARKET_WORKER_LIVE_STREAM_MAX_SUBSCRIPTIONS must be between 1 and 1024")
 	}
 	if cfg.LiveStreamClaimInterval <= 0 {
 		return Config{}, fmt.Errorf("MARKET_WORKER_LIVE_STREAM_CLAIM_INTERVAL_SECONDS must be positive")

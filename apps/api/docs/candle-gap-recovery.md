@@ -187,3 +187,12 @@ Prepare provider polling and create pending request rows:
 - alerts
 - UI
 - financial advice
+
+## Automatic Binance monitoring recovery
+
+The explicit planner API above retains its planning contract. The opt-in monitoring coordinator
+reuses the gap grouping logic to execute bounded REST recovery through existing provider polling,
+then performs an audited, validated handoff to its live analysis source. Per-subscription durable
+checkpoints, retries, request IDs/errors, and health state reconcile after ingestion; incomplete or
+conflicting windows suppress automatic scans. It does not turn arbitrary manually created plans
+into unattended polling work. See [Live Runtime](live-runtime.md#continuous-binance-monitoring-phase-1).

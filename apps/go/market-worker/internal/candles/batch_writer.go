@@ -3,7 +3,9 @@ package candles
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -15,12 +17,16 @@ import (
 	workerdb "github.com/waqasraza123/quantrift/apps/go/market-worker/internal/db"
 )
 
+var ErrLiveLeaseLost = errors.New("live subscription lease lost")
+
 type BatchWriter struct {
 	pool         *pgxpool.Pool
 	capabilities workerdb.Capabilities
 }
 
 type RunContext struct {
+	SubscriptionID *uuid.UUID
+	WorkerID string
 	ID                       *uuid.UUID
 	WorkspaceID              uuid.UUID
 	ProviderPollingRequestID *uuid.UUID
@@ -96,7 +102,38 @@ func (w *BatchWriter) Write(ctx context.Context, run RunContext, candles []Candl
 	if len(candles) == 0 {
 		return counts, nil, nil
 	}
-	existing, err := w.fetchExisting(ctx, candles)
+	tx, err := w.pool.Begin(ctx)
+	if err != nil {
+		return counts, nil, err
+	}
+	defer tx.Rollback(ctx)
+	if run.SubscriptionID != nil {
+		var leaseID uuid.UUID
+		err := tx.QueryRow(ctx, `select id from live_feed_subscriptions
+			where id=$1 and worker_id=$2 and lease_expires_at>now()
+			and status in ('active', 'stale') for share`, run.SubscriptionID, run.WorkerID).Scan(&leaseID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return counts, nil, ErrLiveLeaseLost
+		}
+		if err != nil {
+			return counts, nil, err
+		}
+	}
+	locks := make(map[string]bool)
+	for _, candle := range candles {
+		locks[candle.SourceID.String()+":"+candle.SymbolID.String()+":"+candle.Timeframe] = true
+	}
+	keys := make([]string, 0, len(locks))
+	for key := range locks {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		if _, err := tx.Exec(ctx, "select pg_advisory_xact_lock(hashtextextended($1, 0))", key); err != nil {
+			return counts, nil, err
+		}
+	}
+	existing, err := w.fetchExisting(ctx, tx, candles)
 	if err != nil {
 		return counts, nil, err
 	}
@@ -136,7 +173,7 @@ func (w *BatchWriter) Write(ctx context.Context, run RunContext, candles []Candl
 		counts.Updated++
 	}
 	if batch.Len() > 0 {
-		results := w.pool.SendBatch(ctx, batch)
+		results := tx.SendBatch(ctx, batch)
 		for i := 0; i < batch.Len(); i++ {
 			if _, err := results.Exec(); err != nil {
 				_ = results.Close()
@@ -148,12 +185,12 @@ func (w *BatchWriter) Write(ctx context.Context, run RunContext, candles []Candl
 		}
 	}
 	if len(conflicts) > 0 && run.ID != nil && w.capabilities.HasTable("candle_ingestion_conflicts") && w.capabilities.HasOptionalColumns("candle_ingestion_conflicts") {
-		if err := w.recordConflicts(ctx, *run.ID, conflicts); err != nil {
+		if err := w.recordConflicts(ctx, tx, *run.ID, conflicts); err != nil {
 			return counts, conflicts, err
 		}
 	}
 	counts.Batches = 1
-	return counts, conflicts, nil
+	return counts, conflicts, tx.Commit(ctx)
 }
 
 func (w *BatchWriter) RecordInvalidConflicts(ctx context.Context, run RunContext, invalid []ValidationIssue, fallback Candle) error {
@@ -187,7 +224,7 @@ insert into candle_ingestion_conflicts (
 	return results.Close()
 }
 
-func (w *BatchWriter) fetchExisting(ctx context.Context, candidates []Candle) (map[string]ExistingCandle, error) {
+func (w *BatchWriter) fetchExisting(ctx context.Context, tx pgx.Tx, candidates []Candle) (map[string]ExistingCandle, error) {
 	identities := make([]Identity, 0, len(candidates))
 	seen := map[string]bool{}
 	for _, candidate := range candidates {
@@ -211,7 +248,7 @@ select id, workspace_id, symbol_id, source_id, timeframe, timestamp, open::text,
 from candles
 where (workspace_id, symbol_id, source_id, timeframe, timestamp) in (` + strings.Join(placeholders, ",") + `)
 `
-	rows, err := w.pool.Query(ctx, query, args...)
+	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -265,9 +302,9 @@ func insertCandle(batch *pgx.Batch, id uuid.UUID, candle Candle) {
 	batch.Queue(`
 insert into candles (
 	id, workspace_id, symbol_id, source_id, timeframe, timestamp, open, high, low, close,
-	volume, is_final, created_at, updated_at
-) values ($1, $2, $3, $4, $5, $6, $7::numeric, $8::numeric, $9::numeric, $10::numeric, $11::numeric, $12, now(), now())
-`, id, candle.WorkspaceID, candle.SymbolID, candle.SourceID, candle.Timeframe, candle.Timestamp, candle.Open.String(), candle.High.String(), candle.Low.String(), candle.Close.String(), decimalPointerString(candle.Volume), candle.IsFinal)
+	volume, is_final, live_feed_event_id, created_at, updated_at
+) values ($1, $2, $3, $4, $5, $6, $7::numeric, $8::numeric, $9::numeric, $10::numeric, $11::numeric, $12, $13, now(), now())
+`, id, candle.WorkspaceID, candle.SymbolID, candle.SourceID, candle.Timeframe, candle.Timestamp, candle.Open.String(), candle.High.String(), candle.Low.String(), candle.Close.String(), decimalPointerString(candle.Volume), candle.IsFinal, liveEventID(candle))
 }
 
 func updateCandle(batch *pgx.Batch, id uuid.UUID, candle Candle) {
@@ -279,12 +316,13 @@ set open = $2::numeric,
 	close = $5::numeric,
 	volume = $6::numeric,
 	is_final = $7,
+	live_feed_event_id = $8,
 	updated_at = now()
 where id = $1
-`, id, candle.Open.String(), candle.High.String(), candle.Low.String(), candle.Close.String(), decimalPointerString(candle.Volume), candle.IsFinal)
+`, id, candle.Open.String(), candle.High.String(), candle.Low.String(), candle.Close.String(), decimalPointerString(candle.Volume), candle.IsFinal, liveEventID(candle))
 }
 
-func (w *BatchWriter) recordConflicts(ctx context.Context, performanceRunID uuid.UUID, conflicts []Conflict) error {
+func (w *BatchWriter) recordConflicts(ctx context.Context, tx pgx.Tx, performanceRunID uuid.UUID, conflicts []Conflict) error {
 	batch := &pgx.Batch{}
 	for _, conflict := range conflicts {
 		batch.Queue(`
@@ -294,7 +332,7 @@ insert into candle_ingestion_conflicts (
 ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now())
 `, uuid.New(), conflict.Candle.WorkspaceID, performanceRunID, conflict.Candle.SymbolID, conflict.Candle.SourceID, conflict.Candle.Timeframe, conflict.Candle.Timestamp, conflict.Type, conflict.Existing, conflict.Incoming, conflict.Resolution)
 	}
-	results := w.pool.SendBatch(ctx, batch)
+	results := tx.SendBatch(ctx, batch)
 	for i := 0; i < batch.Len(); i++ {
 		if _, err := results.Exec(); err != nil {
 			_ = results.Close()
@@ -342,4 +380,11 @@ func JSONString(value any) string {
 		return "{}"
 	}
 	return string(payload)
+}
+
+func liveEventID(candle Candle) *uuid.UUID {
+	if candle.OriginType == "live_feed" {
+		return candle.OriginReferenceID
+	}
+	return nil
 }

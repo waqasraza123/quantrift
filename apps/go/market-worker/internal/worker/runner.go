@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/waqasraza123/quantrift/apps/go/market-worker/internal/config"
@@ -46,7 +47,9 @@ func NewRunner(cfg config.Config, pool *pgxpool.Pool, capabilities workerdb.Capa
 func (r *Runner) Run(ctx context.Context) error {
 	_ = r.heartbeat.Starting(ctx, map[string]any{"queueName": r.config.QueueName})
 	defer func() {
-		_ = r.heartbeat.Stopped(context.Background(), map[string]any{"queueName": r.config.QueueName})
+		cleanupCtx, cleanupCancel := r.writeContext(nil)
+		defer cleanupCancel()
+		_ = r.heartbeat.Stopped(cleanupCtx, map[string]any{"queueName": r.config.QueueName})
 	}()
 
 	runCtx, cancel := context.WithCancel(ctx)
@@ -65,24 +68,23 @@ func (r *Runner) Run(ctx context.Context) error {
 		}()
 	}
 
+	var firstError error
 	for completed := 0; completed < loopCount; completed++ {
-		select {
-		case <-ctx.Done():
-			return nil
-		case err := <-errCh:
-			if err != nil && !errors.Is(err, context.Canceled) {
-				cancel()
-				return err
-			}
+		err := <-errCh
+		if err != nil && !errors.Is(err, context.Canceled) && firstError == nil {
+			firstError = err
+			cancel()
 		}
 	}
-	return nil
+	return firstError
 }
 
 func (r *Runner) RunOnce(ctx context.Context) (int, error) {
 	_ = r.heartbeat.Starting(ctx, map[string]any{"queueName": r.config.QueueName, "runMode": "once"})
 	defer func() {
-		_ = r.heartbeat.Stopped(context.Background(), map[string]any{"queueName": r.config.QueueName, "runMode": "once"})
+		cleanupCtx, cleanupCancel := r.writeContext(nil)
+		defer cleanupCancel()
+		_ = r.heartbeat.Stopped(cleanupCtx, map[string]any{"queueName": r.config.QueueName, "runMode": "once"})
 	}()
 
 	claimed, err := r.pollOnce(ctx)
@@ -135,20 +137,46 @@ func (r *Runner) runLiveLoop(ctx context.Context) error {
 	}
 	ticker := time.NewTicker(r.config.LiveStreamClaimInterval)
 	defer ticker.Stop()
-
+	active := make(map[uuid.UUID]<-chan struct{})
+	var streams sync.WaitGroup
+	defer streams.Wait()
+	defer r.live.Close()
 	for {
-		claimed, err := r.processLiveCandidates(ctx)
-		if err != nil {
-			r.logger.Warn("market_worker_live_claim_failed", "error", err)
-			if ctx.Err() != nil {
-				return ctx.Err()
+		for id, done := range active {
+			select {
+			case <-done:
+				delete(active, id)
+			default:
 			}
-			_ = r.heartbeat.Failed(ctx, map[string]any{"error": err.Error(), "runMode": "live"})
-		} else {
-			_ = r.heartbeat.Running(ctx, map[string]any{"claimedCount": claimed, "runMode": "live"})
 		}
-		if claimed > 0 {
-			continue
+		available := r.config.LiveStreamMaxSubscriptions - len(active)
+		if available > 0 {
+			batch := r.config.LiveStreamClaimBatchSize
+			if batch > available {
+				batch = available
+			}
+			candidates, err := r.live.RuntimeCandidates(ctx, batch)
+			if err != nil {
+				r.logger.Warn("market_worker_live_claim_failed", "error", err)
+			}
+			for _, candidate := range candidates {
+				if _, exists := active[candidate.ID]; exists {
+					continue
+				}
+				if !r.live.AcquireLease(ctx, candidate) {
+					continue
+				}
+				done := make(chan struct{})
+				active[candidate.ID] = done
+				streams.Add(1)
+				go func(item live.Subscription) {
+					defer streams.Done()
+					defer close(done)
+					if err := r.handleLiveWithLease(ctx, item); err != nil && ctx.Err() == nil {
+						r.logger.Warn("market_worker_live_stream_failed", "subscriptionId", item.ID, "error", err)
+					}
+				}(candidate)
+			}
 		}
 		select {
 		case <-ctx.Done():
@@ -282,17 +310,10 @@ func (r *Runner) renewLiveLease(ctx context.Context, subscription live.Subscript
 			return
 		case <-ticker.C:
 			renewCtx, renewCancel := context.WithTimeout(ctx, renewalTimeout(interval))
-			renewed, err := r.live.RefreshLease(renewCtx, subscription)
+			renewed := r.live.RefreshLease(renewCtx, subscription)
 			renewCancel()
-			if err != nil {
-				r.logger.Warn("market_worker_live_lease_renewal_failed", "subscriptionId", subscription.ID.String(), "error", err)
-				if r.metrics != nil {
-					r.metrics.RecordLiveLeaseRenewal(false)
-				}
-				continue
-			}
 			if r.metrics != nil {
-				r.metrics.RecordLiveLeaseRenewal(true)
+				r.metrics.RecordLiveLeaseRenewal(renewed)
 			}
 			if !renewed {
 				r.logger.Warn("market_worker_live_lease_lost", "subscriptionId", subscription.ID.String())

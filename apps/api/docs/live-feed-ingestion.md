@@ -221,6 +221,14 @@ UI
 
 - Use `websocket_live` data sources for live subscriptions.
 - Use `mock` provider for local ingestion flows.
-- Use `binance` only for Binance kline payload normalization until a worker owns websocket lifecycle.
+- Use the Go worker for Binance WebSocket lifecycle; Python keeps normalization and internal ingestion APIs.
 - The API accepts live events synchronously, but future workers should call the same `LiveService.ingest_provider_message` boundary.
 - Do not write live candles directly to the candle table from provider workers.
+
+## Continuous Binance monitoring
+
+Opt-in Phase 1 orchestration now connects the Go streaming runtime, validated REST backfill,
+explicit history handoff, automatic gap recovery, and finalized-candle deterministic scans.
+Setup, configuration, health APIs, retry behavior, and test commands are in
+[Live Runtime](live-runtime.md#continuous-binance-monitoring-phase-1). Python runtime leasing excludes
+Binance so the two runtimes do not compete. Existing synchronous event APIs remain compatible.

@@ -1,5 +1,29 @@
 # Current Session
 
+## 2026-12-06 — Continuous Binance monitoring foundation
+
+- Implemented opt-in workspace monitoring configuration/health APIs, manual or liquid automatic
+  Binance Spot USDT selection, managed watchlist/source/subscription reconciliation, resumable
+  250+ final-candle backfill and outage recovery, explicit REST/live provenance handoff, and
+  unique closed-5m deterministic scans through the existing market-scan worker. No LLM/trading.
+- Go streaming now shares a bounded socket, continues discovery, reclaims stale/expired leases,
+  fences candle writes to the live lease, protects final candles/conflicts/provenance, paces
+  reconnect/control traffic, and shuts down
+  streams cleanly. Python leases exclude Binance. Compose avoids duplicate scan supervisors and
+  scopes development migration URLs to local Postgres.
+- New module: `apps/api/app/modules/market_monitoring`; shared live persistence helper; existing
+  scanner/polling/candle/live/Go contracts updated. Migration `202612061200_market_monitoring` adds
+  monitoring configs and unique nullable scan candle keys. No migration applied.
+- Added Python unit/disposable-DB integration and Go transport/parser/lease tests. No tests, builds,
+  lint, type checks, live smoke, or DB verification executed per latest user instruction. An early
+  `go test ./...` attempt could not start: `go` is unavailable. Do not claim acceptance verified.
+- Includes a regression for rollback after internal service commits, plus HTTP rate-limit and
+  recorded Binance protocol fixtures. Logical operation savepoints preserve atomic scan artifacts.
+- Runbook/configuration/manual acceptance and deferred verification: `apps/api/docs/live-runtime.md`.
+  Next authorized checks: `make api-check`, `make web-check`, Go tests, local disposable DB tests.
+- Publication requested: commit and push Phase 1 to main. No tests, builds, migrations, or manual
+  deployment requested during publication. Preserve the unrelated local GitHub-template note.
+
 ## 2026-11-13 — Frictionless chart setup hero
 
 - Replaced the hero preview with upload/drop/clipboard paste and supported public chart-link

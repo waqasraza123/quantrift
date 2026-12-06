@@ -123,6 +123,10 @@ func (s *Service) Process(ctx context.Context, request jobs.PollingRequest) (Res
 		})
 	}()
 	if fetchErr != nil {
+		var providerError providers.ProviderError
+		if errors.As(fetchErr, &providerError) && providerError.RetryAfter > 0 {
+			s.providerGate.Pause(request.Provider, providerError.RetryAfter)
+		}
 		if s.providerCircuit.RecordFailure(request.Provider) && s.metrics != nil {
 			s.metrics.RecordProviderCircuitOpened()
 		}

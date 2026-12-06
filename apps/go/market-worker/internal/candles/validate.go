@@ -69,6 +69,10 @@ func Validate(candidate Candle, state SymbolSourceState) *ValidationIssue {
 	if !state.SourceActive || (state.SourceType != "api_polling" && state.SourceType != "websocket_live") {
 		return issue("missing_source", "Data source is missing, inactive, or unsupported", candidate.RawItem)
 	}
+	if (candidate.OriginType == "api_polling" && state.SourceType != "api_polling") ||
+		(candidate.OriginType == "live_feed" && state.SourceType != "websocket_live") {
+		return issue("origin_reference_mismatch", "Candle origin does not match source type", candidate.RawItem)
+	}
 	if !TimestampAligns(candidate.Timestamp, timeframe) {
 		return issue("timestamp_misalignment", "Timestamp does not align with timeframe", candidate.RawItem)
 	}
@@ -86,6 +90,15 @@ func Validate(candidate Candle, state SymbolSourceState) *ValidationIssue {
 	}
 	if candidate.Volume != nil && candidate.Volume.LessThan(decimal.Zero) {
 		return issue("invalid_volume", "Volume must be non-negative", candidate.RawItem)
+	}
+	for _, value := range []decimal.Decimal{candidate.Open, candidate.High, candidate.Low, candidate.Close} {
+		if !value.Equal(value.Round(10)) || value.Abs().GreaterThanOrEqual(decimal.New(1, 14)) {
+			return issue("invalid_precision", "Price exceeds candle storage precision", candidate.RawItem)
+		}
+	}
+	if candidate.Volume != nil && (!candidate.Volume.Equal(candidate.Volume.Round(10)) ||
+		candidate.Volume.Abs().GreaterThanOrEqual(decimal.New(1, 20))) {
+		return issue("invalid_precision", "Volume exceeds candle storage precision", candidate.RawItem)
 	}
 	if candidate.High.LessThan(candidate.Open) || candidate.High.LessThan(candidate.Close) || candidate.High.LessThan(candidate.Low) || candidate.Low.GreaterThan(candidate.Open) || candidate.Low.GreaterThan(candidate.Close) {
 		return issue("invalid_ohlc_relationship", "OHLC relationship is invalid", candidate.RawItem)

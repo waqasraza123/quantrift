@@ -20,3 +20,12 @@ func TestParseBinanceKline(t *testing.T) {
 		t.Fatalf("unexpected parsed candle: %#v", candle)
 	}
 }
+
+func TestBinanceRetryAfter(t *testing.T) {
+	if binanceRetryAfter("120").Seconds() != 120 {
+		t.Fatal("Retry-After seconds ignored")
+	}
+	if binanceRetryAfter("invalid").Seconds() != 60 {
+		t.Fatal("missing retry fallback")
+	}
+}

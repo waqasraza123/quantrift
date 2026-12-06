@@ -15,7 +15,7 @@ from app.modules.candles.schemas import (
     CandleUpsertStatus,
     NormalizedCandleInput,
 )
-from app.modules.candles.timeframes import Timeframe
+from app.modules.candles.timeframes import Timeframe, timeframe_duration
 from app.modules.candles.validator import validate_candle
 from app.modules.data_sources.models import DataSource, DataSourceStatus, DataSourceType
 from app.modules.data_sources.repository import DataSourceRepository
@@ -27,6 +27,7 @@ from app.modules.live.models import (
     LiveFeedSubscription,
     LiveFeedSubscriptionStatus,
 )
+from app.modules.live.persistence import persist_monitored_candle
 from app.modules.live.providers.registry import get_live_provider
 from app.modules.live.repository import LiveRepository
 from app.modules.live.schemas import (
@@ -160,7 +161,7 @@ class LiveService:
         subscription.status = status
         if status == LiveFeedSubscriptionStatus.ACTIVE:
             subscription.last_error = None
-        if status in {
+        if subscription.provider != 'binance' and status in {
             LiveFeedSubscriptionStatus.PAUSED,
             LiveFeedSubscriptionStatus.FAILED,
             LiveFeedSubscriptionStatus.STOPPED,
@@ -255,7 +256,9 @@ class LiveService:
         final_candle_at: datetime,
     ) -> LiveFeedSubscription:
         subscription = await self.get_subscription(subscription_id)
-        subscription.last_final_candle_at = final_candle_at
+        subscription.last_final_candle_at = max(
+            subscription.last_final_candle_at or final_candle_at, final_candle_at,
+        )
         if subscription.status == LiveFeedSubscriptionStatus.STALE:
             subscription.status = LiveFeedSubscriptionStatus.ACTIVE
             subscription.last_error = None
@@ -528,14 +531,30 @@ class LiveService:
         validation_result = validate_candle(candle=candle, symbol=symbol, data_source=data_source)
         if not validation_result.is_valid:
             raise AppError(422, "invalid_live_candle", validation_result.issues[0].message)
-        upsert_result = await self.candle_repository.upsert_normalized_candle(candle)
-        if upsert_result.status == CandleUpsertStatus.CONFLICTING_FINAL:
-            raise AppError(409, "conflicting_final_candle", upsert_result.message)
-        if upsert_result.status == CandleUpsertStatus.IGNORED_LATE_PARTIAL:
+        if subscription.provider == 'binance':
+            kline = event.payload_json.get('k')
+            if isinstance(kline, dict) and (
+                str(kline.get('s', symbol.symbol)).upper() != symbol.symbol.upper()
+                or kline.get('i', subscription.timeframe) != subscription.timeframe
+            ):
+                raise AppError(422, 'binance_stream_mismatch', 'Binance stream does not match subscription')
+            if (candle.timestamp > utc_now() or (candle.is_final and candle.timestamp
+                    + timeframe_duration(candle.timeframe) > utc_now())):
+                raise AppError(422, 'future_live_candle', 'Candle has not closed')
+        if subscription.config_json.get('monitoringConfigId'):
+            status = await persist_monitored_candle(self.session, candle)
+        else:
+            upsert_result = await self.candle_repository.upsert_normalized_candle(candle)
+            status = upsert_result.status
+        if status == CandleUpsertStatus.CONFLICTING_FINAL:
+            raise AppError(409, "conflicting_final_candle", 'Existing final candle conflicts with incoming final candle')
+        if status == CandleUpsertStatus.IGNORED_LATE_PARTIAL:
             event.processing_status = LiveFeedEventProcessingStatus.IGNORED
             return
         if normalized_event.event_type == LiveFeedEventType.CANDLE_FINAL:
-            subscription.last_final_candle_at = candle.timestamp
+            subscription.last_final_candle_at = max(
+                subscription.last_final_candle_at or candle.timestamp, candle.timestamp,
+            )
         if subscription.status == LiveFeedSubscriptionStatus.STALE:
             subscription.status = LiveFeedSubscriptionStatus.ACTIVE
             subscription.last_error = None

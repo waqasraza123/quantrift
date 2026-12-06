@@ -58,7 +58,8 @@ class LiveRepository:
     async def list_runtime_candidates(self, limit: int) -> list[LiveFeedSubscription]:
         statement: Select[tuple[LiveFeedSubscription]] = (
             select(LiveFeedSubscription)
-            .where(LiveFeedSubscription.status == LiveFeedSubscriptionStatus.ACTIVE)
+            .where(LiveFeedSubscription.status == LiveFeedSubscriptionStatus.ACTIVE,
+                   LiveFeedSubscription.provider != 'binance')
             .order_by(LiveFeedSubscription.created_at.asc())
             .limit(limit)
         )
@@ -76,6 +77,7 @@ class LiveRepository:
             update(LiveFeedSubscription)
             .where(
                 LiveFeedSubscription.id == subscription_id,
+                LiveFeedSubscription.provider != 'binance',
                 LiveFeedSubscription.status == LiveFeedSubscriptionStatus.ACTIVE,
                 or_(
                     LiveFeedSubscription.worker_id.is_(None),

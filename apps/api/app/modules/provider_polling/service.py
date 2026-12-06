@@ -142,6 +142,8 @@ class ProviderPollingService:
             await self.session.refresh(polling_request)
             return polling_request
         except ProviderPollingAdapterException as error:
+            if error.retry_after_seconds is not None:
+                polling_request.response_metadata_json = {'retryAfterSeconds': error.retry_after_seconds}
             await self.mark_request_failed(
                 polling_request=polling_request,
                 error_code=error.code,
@@ -584,6 +586,8 @@ class ProviderPollingService:
         warning_count: int,
     ) -> ProviderPollingRequestStatus:
         if stored_count == 0:
+            if skipped_count > 0 and error_count == 0 and warning_count == 0:
+                return ProviderPollingRequestStatus.COMPLETED_WITH_WARNINGS
             return ProviderPollingRequestStatus.FAILED
         if skipped_count > 0 or error_count > 0 or warning_count > 0:
             return ProviderPollingRequestStatus.COMPLETED_WITH_WARNINGS

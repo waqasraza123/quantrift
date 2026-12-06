@@ -211,3 +211,16 @@ override deterministic signals with LLM output
 LLM scenario reasoning remains optional and downstream of deterministic artifacts. LLM output never
 classifies or overrides signals. Action plans remain backend-safe follow-up records and are not
 executed by the market scan worker.
+
+## Finalized-candle monitoring scans
+
+The optional market-monitoring coordinator runs inside the existing market-scan worker, before
+manual due configs. Managed configs stay out of the interval scheduler and cannot be manually run;
+ordinary user-created configs retain their behavior. Monitoring runs are pinned to a persisted
+closed 5m candle, require complete/fresh history and configured context, and carry a database-unique
+`candle_key`. Their flags explicitly disable partial inputs, LLM explanations, reasoning, action
+plans, and news correlation. An outer coordinator transaction keeps identity and analysis/result
+links atomic across existing service savepoint commits. Automatic runs remain visible through the
+existing scheduled-scan-run/item APIs. Recovery analyzes the current valid window, without emitting
+old signals for every candle missed while offline.
+See [Live Runtime](live-runtime.md#continuous-binance-monitoring-phase-1).

@@ -112,7 +112,7 @@ func eventTypeFromKline(payload map[string]any) EventType {
 	if !ok {
 		return EventTypeError
 	}
-	isFinal, ok := asBool(finalValue)
+	isFinal, ok := finalValue.(bool)
 	if !ok {
 		return EventTypeError
 	}
@@ -126,6 +126,12 @@ func parseBinanceKline(payload map[string]any, subscription Subscription, provid
 	rawKline, ok := payload["k"].(map[string]any)
 	if !ok {
 		return nil, errors.New("missing_kline_payload")
+	}
+	if symbol, ok := rawKline["s"].(string); !ok || !strings.EqualFold(symbol, subscription.Symbol) {
+		return nil, errors.New("kline_symbol_mismatch")
+	}
+	if interval, ok := rawKline["i"].(string); !ok || interval != subscription.Timeframe {
+		return nil, errors.New("kline_timeframe_mismatch")
 	}
 	openMs, err := asInt64(rawKline["t"])
 	if err != nil {
@@ -147,12 +153,20 @@ func parseBinanceKline(payload map[string]any, subscription Subscription, provid
 	if err != nil {
 		return nil, errors.New("invalid_close")
 	}
-	volume, _ := asDecimal(rawKline["v"])
-	finalFlag, ok := asBool(rawKline["x"])
+	volume, err := asDecimal(rawKline["v"])
+	if err != nil || rawKline["v"] == nil {
+		return nil, errors.New("invalid_volume")
+	}
+	finalFlag, ok := rawKline["x"].(bool)
 	if !ok {
 		return nil, errors.New("invalid_final_flag")
 	}
 	openTime := time.UnixMilli(openMs).UTC()
+	frame, err := candles.ParseTimeframe(subscription.Timeframe)
+	if err != nil || openTime.After(time.Now().UTC()) ||
+		(finalFlag && openTime.Add(time.Duration(frame.Seconds)*time.Second).After(time.Now().UTC())) {
+		return nil, errors.New("future_candle_timestamp")
+	}
 	providerTimestampValue := providerTimestamp
 	if providerTimestampValue == nil {
 		providerTimestampValue = &openTime
@@ -170,7 +184,7 @@ func parseBinanceKline(payload map[string]any, subscription Subscription, provid
 		Volume:           &volume,
 		IsFinal:          finalFlag,
 		OriginType:       "live_feed",
-		OriginReferenceID: &subscription.ID,
+		OriginReferenceID: nil,
 		ProviderMetadata: map[string]any{
 			"provider":         "binance",
 			"providerTimestamp": timestampToRFC3339(providerTimestampValue),
@@ -233,7 +247,7 @@ func asDecimal(value any) (decimal.Decimal, error) {
 	case int64:
 		return decimal.NewFromString(strconv.FormatInt(typed, 10))
 	case nil:
-		return decimal.Zero, nil
+		return decimal.Zero, errors.New("missing_decimal")
 	default:
 		return decimal.Zero, errors.New("invalid_decimal")
 	}

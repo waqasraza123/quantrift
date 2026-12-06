@@ -283,3 +283,16 @@ gate wait, provider circuit breaker, job lock renewal, and capability counters.
 The worker handles market data ingestion only. It must not classify signals, calculate trading
 advice, place orders, connect to brokers for execution, send external alerts, mutate strategy
 profiles, run LLMs, or replace FastAPI.
+
+## Phase 1 monitoring ownership
+
+For continuous Binance Spot USDT monitoring, follow `apps/api/docs/live-runtime.md` from the repo
+root. Enable monitoring explicitly in both Compose/API and the Go stream runtime, configure a
+workspace through `/workspaces/{workspace_id}/market-monitoring`, and run exactly one logical Python
+market-scan coordinator role (replicas are guarded by database transaction locks). The Python live
+worker excludes Binance leases. Go shares the socket across its leased subscriptions; live capacity
+is controlled separately by `MARKET_WORKER_LIVE_STREAM_MAX_SUBSCRIPTIONS` (default 400, maximum 1024).
+Candles are fenced against the current lease inside their write transaction. REST backfill and
+recovery remain coordinator-owned for managed subscriptions; their provenance is handed off through
+validated live snapshots. Inspect the monitoring health endpoint for readiness, recovery, and scan
+failure reasons; a connected socket alone does not imply usable data. No account keys are needed.

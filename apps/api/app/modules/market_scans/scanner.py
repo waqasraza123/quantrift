@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings, get_settings
@@ -67,6 +68,7 @@ class MarketScanExecutor:
         settings: Settings | None = None,
         repository: MarketScanRepository | None = None,
     ) -> None:
+        self.finalized_at: datetime | None = None
         self.session = session
         self.settings = settings or get_settings()
         self.repository = repository or MarketScanRepository(session)
@@ -77,8 +79,40 @@ class MarketScanExecutor:
         self.action_plan_service = ReasoningActionPlanService(session, settings=self.settings)
         self.symbol_repository = SymbolRepository(session)
 
+    async def run_closed_candle(
+        self, config: ScheduledScanConfig, finalized_at: datetime,
+    ) -> ScheduledScanRun:
+        if (config.metadata_json.get('managedBy') != 'market_monitoring'
+                or config.timeframe != '5m' or config.source_id is None or config.symbol_id is None):
+            raise AppError(422, 'invalid_monitoring_scan', 'A managed 5m scan is required')
+        config.include_partial_live_candle = False
+        config.include_ai_explanation = False
+        config.include_reasoning = False
+        config.include_action_plan = False
+        config.include_news_correlation = False
+        key = f"{config.workspace_id}:{config.symbol_id}:{config.source_id}:5m:{finalized_at.isoformat()}"
+        existing = await self.session.scalar(select(ScheduledScanRun).where(
+            ScheduledScanRun.candle_key == key,
+        ))
+        if existing is not None:
+            return existing
+        self.finalized_at = finalized_at
+        run = await self.create_scan_run(config, finalized_at)
+        run.candle_key = key
+        await self.session.flush()
+        try:
+            items = await self.run_single_symbol_scan(config, run)
+        finally:
+            self.finalized_at = None
+        self.complete_run(run, items)
+        await self.repository.update_scan_run(run)
+        await self.session.flush()
+        return run
+
     async def run_scan_config(self, scan_config_id: UUID, force: bool = False) -> ScheduledScanRun:
         config = await self.get_scan_config(scan_config_id)
+        if config.metadata_json.get('managedBy') == 'market_monitoring':
+            raise AppError(409, 'monitoring_managed_scan', 'Monitoring scans run on finalized candles')
         running = await self.repository.get_running_scan_run_for_config(config.id)
         if running is not None:
             return running
@@ -324,7 +358,7 @@ class MarketScanExecutor:
             if error.code == "latest_candle_not_found":
                 return None
             raise
-        end_time = latest_candle.timestamp
+        end_time = self.finalized_at or latest_candle.timestamp
         start_time = end_time - timedelta(minutes=config.lookback_minutes)
         quality = await self.candle_service.calculate_window_quality(
             workspace_id=config.workspace_id,

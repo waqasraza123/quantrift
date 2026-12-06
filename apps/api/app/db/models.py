@@ -112,6 +112,7 @@ from app.modules.live.models import LiveFeedEvent, LiveFeedSubscription
 from app.modules.llm_explanations.models import LlmExplanation
 from app.modules.market_memory.models import RollingMarketStateSnapshot
 from app.modules.market_regimes.models import MarketRegimeContext
+from app.modules.market_monitoring.models import MarketMonitoringConfig
 from app.modules.market_scans.models import (
     MarketWatchlist,
     MarketWatchlistItem,
@@ -224,6 +225,7 @@ from app.modules.workspaces.models import Workspace
 metadata = Base.metadata
 
 __all__ = [
+    "MarketMonitoringConfig",
     "BillingAccount", "BillingCheckout", "BillingEvent", "BillingRollout", "BillingUsage",
     "WorkspaceMembership", "WorkspaceInvitation",
     "AdvancedFeatureSnapshot",

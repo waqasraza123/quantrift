@@ -47,6 +47,11 @@ class Settings(BaseSettings):
     database_url: SecretStr | None = None
     direct_url: SecretStr | None = None
     redis_url: SecretStr | None = None
+    binance_monitoring_enabled: bool = False
+    binance_monitoring_batch_size: int = Field(default=60, ge=1, le=400)
+    binance_monitoring_rest_interval_seconds: float = Field(default=0.25, ge=0.1, le=60)
+    binance_monitoring_retry_seconds: int = Field(default=30, ge=5, le=3600)
+    binance_monitoring_retry_max_seconds: int = Field(default=3600, ge=30, le=86400)
     billing_enabled: bool = False
     stripe_secret_key: SecretStr | None = None
     stripe_webhook_secret: SecretStr | None = None
