@@ -16,6 +16,14 @@ compose evidence and paper-only plans but cannot execute trades or rewrite deter
 
 ## Current Architecture
 
+- On 2026-12-08 the owner authorized applying migrations. The configured Neon database advanced
+  from `202611011600_starter_content` through all seven pending revisions to
+  `202612081200_futures_scanner`; readback confirmed that head plus representative tables/triggers.
+  Native direct/pooled PostgreSQL connections timed out, so the exact Alembic-generated upgrade SQL
+  ran as one guarded Neon HTTPS transaction. Paper Lab queue-constraint changes now use Alembic's
+  naming convention consistently. This supersedes earlier unapplied migration notes below; tests,
+  builds, disposable upgrade/downgrade, live feature acceptance and production readiness remain unverified.
+
 - Explicit Binance USDT perpetual Futures shortlists are implemented in `futures_scanner` with
   Scanner and terminal Futures question controls. Both is the default: independent intraday 1h/5m
   and swing 4h/1h top-N long/short lists, never padded. Versioned deterministic EMA/RSI/ATR/volume/
@@ -25,10 +33,10 @@ compose evidence and paper-only plans but cannot execute trades or rewrite deter
 - Futures use isolated API-polling provenance and `.P` symbols through the shared candle normalizer,
   validator and bulk store. Immutable workspace-scoped scan results reference fingerprinted canonical
   input windows, with saved history/export and checked candle reads. Migration
-  `202612081200_futures_scanner` follows Phase 6; NOT applied. Explicit-request feature defaults on,
+  `202612081200_futures_scanner` follows Phase 6; applied to configured Neon on 2026-12-08. Feature defaults on,
   uses bounded network/storage deadlines, cancellation, workspace/global admission and provider
   pacing/cooldown; shared multi-worker admission requires Redis. Existing Spot monitoring is preserved.
-  Tests added, not run; no builds, checks, migrations, provider calls or publication. Runbook:
+  Source published to main; tests, builds and live feature acceptance remain unrun. Runbook:
   `apps/api/docs/futures-scanner.md`. This feature and Phase 7 acceptance remain unverified.
 
 - Phase 7 began with HEAD `71ee9c3`, 49 modified tracked paths and 62 untracked entries; all prior
@@ -187,8 +195,8 @@ compose evidence and paper-only plans but cannot execute trades or rewrite deter
 - Database runtime traffic uses `DATABASE_URL` (Neon pooled); Alembic prefers `DIRECT_URL`
   (same branch/database, direct endpoint), falling back to `DATABASE_URL` when unset or blank.
   Integration migrations override both with the disposable `TEST_DATABASE_URL`.
-  The configured Neon database was upgraded on 2026-11-01; `alembic current` confirmed
-  `202611011600_starter_content (head)`. Tests and billing flow validation remain owner-run.
+  The configured Neon database was upgraded on 2026-12-08; revision readback confirmed
+  `202612081200_futures_scanner` matches the repository head. Tests and billing flow validation remain owner-run.
 
 - Optional Stripe workspace subscriptions are implemented under `billing`, with public `/pricing`,
   `/billing`, `/team`, and `/invite` screens. Free retains core research; Pro is $29 USD/month with

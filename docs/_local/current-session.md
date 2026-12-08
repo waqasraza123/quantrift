@@ -1,5 +1,23 @@
 # Current Session
 
+## 2026-12-08 — Apply configured Neon migrations
+
+- User explicitly authorized migrations after all source was pushed to main in `54ff232`.
+- Confirmed configured direct/runtime URLs identify the same Neon database without printing secrets.
+  Native direct/pooled connections timed out, including escalated bounded retries. Neon HTTPS SQL
+  readback established starting revision `202611011600_starter_content`.
+- Corrected Paper Lab `queue_types()` to use `op.drop_constraint`/`op.create_check_constraint`,
+  matching the `ck_<table>_<name>` convention already used by preceding migrations and ORM models.
+- Generated exact Alembic offline SQL for all seven revisions through `202612081200_futures_scanner`.
+  Applied 137 migration statements via an atomic Neon HTTPS batch, with locked starting-revision
+  guard, version-column sizing and bounded lock/statement timeouts; batch returned successfully.
+- Separate post-commit reads confirmed head `202612081200_futures_scanner`, ten representative new
+  tables and representative Futures/Paper Lab/assessment protection triggers. No data seeding,
+  feature-flag/environment change, provider/AI call, application test, build, lint/type check or deployment.
+- Prior unapplied notes below describe implementation-time state; configured Neon is now migrated.
+  Full disposable migration/recovery suites and application/worker/browser/live Futures acceptance
+  remain owner-run. Publication includes the migration fix and current database status documentation.
+
 ## 2026-12-08 — Publish all pending work to main
 
 - User explicitly requested `git add .` and publication of all code to `origin/main`, including

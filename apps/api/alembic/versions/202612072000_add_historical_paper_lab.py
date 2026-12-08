@@ -12,10 +12,9 @@ PREVIOUS_TYPES = "'import.csv', 'import.json', 'provider_polling.fetch', 'scan.r
 
 def queue_types(values: str) -> None:
     for table in ("job_queue_definitions", "job_queue_items"):
-        op.execute(f"ALTER TABLE {table} DROP CONSTRAINT {table}_job_type_allowed")
-        op.execute(
-            f"ALTER TABLE {table} ADD CONSTRAINT {table}_job_type_allowed CHECK (job_type IN ({values}))"
-        )
+        name = f"{table}_job_type_allowed"
+        op.drop_constraint(name, table, type_="check")
+        op.create_check_constraint(name, table, f"job_type IN ({values})")
 
 
 def artifact(table: str, short: str, columns: str) -> None:

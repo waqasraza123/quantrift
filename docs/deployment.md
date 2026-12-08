@@ -375,3 +375,18 @@ and mocked browser suites, source isolation, scoped history/input reads, fingerp
 admission, cancellation and real regional Futures-data access in the release gates. The feature
 defaults to enabled for explicit scans; operators can set `FUTURES_SCANNER_ENABLED=false` during a
 staged rollout. Existing Spot monitoring and historical research remain separate.
+
+### Configured Neon migration application (2026-12-08)
+
+The owner subsequently authorized migration execution. The configured Neon database advanced from
+`202611011600_starter_content` to `202612081200_futures_scanner` through all seven pending revisions.
+Direct and pooled PostgreSQL TCP connections timed out; the corresponding database remained reachable
+through Neon's HTTPS SQL endpoint. Exact Alembic-generated statements were applied as one transaction,
+with a locked starting-revision guard and bounded lock/statement timeouts. The Paper Lab queue-type
+constraint helper was corrected to honor the same Alembic naming convention as prior migrations.
+Post-commit revision readback and representative table/trigger reads succeeded.
+
+This completes application to that configured database only. It does not satisfy the disposable
+fresh/legacy/repeat/downgrade matrix, application security/accounting/worker acceptance, tests, builds,
+live Futures compatibility or deployment gates above. No feature flags or ignored environment files
+were changed. Source publication and schema application do not establish runtime readiness.

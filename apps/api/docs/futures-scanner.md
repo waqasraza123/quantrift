@@ -90,7 +90,8 @@ canonical data retention can make old input evidence unavailable and must not be
 
 Migration `202612081200_futures_scanner` follows `202612072000_paper_lab`. It must be applied before
 using scans or saved history. It adds one table, an index and an update-protection trigger; no queue
-or AI role is introduced. No migration has been applied as part of this task.
+or AI role is introduced. On 2026-12-08 the owner-authorized migration chain was applied to the
+configured Neon database; a separate revision read confirmed `202612081200_futures_scanner`.
 
 ## API and runtime
 
@@ -138,8 +139,9 @@ plus maximum quote age; storage does not extend validity. Expired quotes cannot 
 
 ## Owner verification pending
 
-The existing no-tests/no-builds hold remains in force. Tests, type/lint checks, migrations, provider
-calls, browser checks, deployment, commits and pushes have not been run for this feature. Added suites:
+The existing no-tests/no-builds hold remains in force. Source has been published and the configured
+Neon database migrated. Tests, type/lint checks, Futures provider calls, browser checks and deployment
+remain unperformed. Added suites:
 
 - Backend unit: `app/tests/unit/test_futures_scanner.py`.
 - Disposable PostgreSQL: `app/tests/test_futures_scanner_integration.py`, plus existing migration-head checks.
