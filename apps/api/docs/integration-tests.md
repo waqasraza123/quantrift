@@ -1,13 +1,21 @@
 # Disposable Database Validation
 
-The integration suite validates the backend against a real PostgreSQL or Neon-compatible
-database. Use a disposable database only.
+The integration suite targets an explicitly created local disposable PostgreSQL database.
+Remote Neon/production databases are refused by the shared test guard. PostgreSQL compatibility
+with deployed services requires a separate controlled acceptance gate.
 
 ## Safety Rules
 
 - Integration tests require `TEST_DATABASE_URL`.
 - Without `TEST_DATABASE_URL`, integration tests skip cleanly and unit tests still run.
-- Do not set `TEST_DATABASE_URL` to production Neon.
+- Do not set `TEST_DATABASE_URL` to production Neon or any remote endpoint.
+- Accepted hosts are `localhost`, `127.0.0.1`, `::1`, or local Compose `postgres`; use a name with
+  a separate `test` component, such as `quantrift_test_fresh`. Reject connection-target query
+  overrides such as `host`, `hostaddr`, `service`, `dbname`, `database` or `port`.
+- A name is not proof of disposability: independently create the database and verify its owner.
+- Root pytest bootstrap ignores implicit operator `.env`, binds both database URLs to the validated
+  test target, and blocks external socket connections by default. Explicit temporary fixture env
+  files and mocked provider transports remain supported. These Phase 7 changes are unverified.
 - If `TEST_DATABASE_URL` equals `DATABASE_URL` and `APP_ENV` or `ENV` is `prod` or
   `production`, pytest refuses to run integration tests.
 - The smoke command also refuses `TEST_DATABASE_URL` when it equals `DATABASE_URL` under a
@@ -99,3 +107,13 @@ The disposable DB suite covers:
 - Historical and live-window analysis lifecycle output.
 - Signal classification artifacts, deterministic explanations, and audit logs.
 - Latest-engine and same-engine replay, including original artifact immutability.
+
+
+## Phase 7 verification hold
+
+The latest instruction reserves testing/builds for the owner. No Phase 7 migration, test suite,
+lint, type check or build was executed. New regression sources cover database admission, dotenv
+isolation, expired leases, dispatcher fencing and terminal persistence. The authoritative command/
+result matrix, candidate defect references, environment blockers and release gates are in
+[the release runbook](../../../docs/deployment.md#phase-7-release-runbook-and-readiness-record).
+Source inspection does not establish successful migration or test results.

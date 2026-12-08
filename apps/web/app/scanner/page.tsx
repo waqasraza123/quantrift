@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/layout/AppShell";
+import { FuturesScanner } from "@/components/scanner/FuturesScanner";
 import { ScanConfigForm } from "@/components/scanner/ScanConfigForm";
 import { ScanConfigList } from "@/components/scanner/ScanConfigList";
 import { ScanResultSignalList } from "@/components/scanner/ScanResultSignalList";
@@ -26,6 +27,7 @@ export default async function ScannerPage({ searchParams }: ScannerPageProps) {
         <ScannerHero data={data} />
         {!data.workspace ? <ScannerEmptyState title="Choose your first markets" message="Create a workspace to add watchlists and start scanning." /> : (
           <>
+            <FuturesScanner workspaceId={data.workspace.id} />
             {needsConfiguration && <div className="rounded-xl border border-[var(--line)] bg-[var(--accent-soft)] p-4 text-sm text-[var(--strong)]">Start with a preset below, or add your own watchlist and scan schedule.</div>}
             {!needsConfiguration && <RunScanNowPanel data={data} />}
             <ScanResultSignalList data={data} />

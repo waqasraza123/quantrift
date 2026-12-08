@@ -9,12 +9,142 @@ GitHub repository slug is `quantrift`, and the canonical web URL is
 `https://www.quantrift.live` (`https://quantrift.live` redirects to `www`).
 
 QuantRift has a deterministic market-intelligence backend and a read-only daily dashboard surface.
-It is not a chatbot, broker integration, auto-trading system, or financial-advice product. It
-supports CSV/imported historical candle data and live market-data ingestion; both paths normalize
+An optional historical research copilot explains stored evidence; the platform provides no broker
+integration, automatic execution or personalized financial advice. It supports CSV/imported historical candle data and live market-data ingestion; both paths normalize
 into the same candle model and feed the same deterministic analysis engine. Agentic workflows may
 compose evidence and paper-only plans but cannot execute trades or rewrite deterministic signals.
 
 ## Current Architecture
+
+- Explicit Binance USDT perpetual Futures shortlists are implemented in `futures_scanner` with
+  Scanner and terminal Futures question controls. Both is the default: independent intraday 1h/5m
+  and swing 4h/1h top-N long/short lists, never padded. Versioned deterministic EMA/RSI/ATR/volume/
+  breakout scoring, liquidity/spread/funding/listing/freshness gates, capped universe and exclusions
+  remain inspectable; scores are uncalibrated heuristics. No LLM or execution. Historical Copilot
+  links to the screener without changing historical tool or as-of boundaries.
+- Futures use isolated API-polling provenance and `.P` symbols through the shared candle normalizer,
+  validator and bulk store. Immutable workspace-scoped scan results reference fingerprinted canonical
+  input windows, with saved history/export and checked candle reads. Migration
+  `202612081200_futures_scanner` follows Phase 6; NOT applied. Explicit-request feature defaults on,
+  uses bounded network/storage deadlines, cancellation, workspace/global admission and provider
+  pacing/cooldown; shared multi-worker admission requires Redis. Existing Spot monitoring is preserved.
+  Tests added, not run; no builds, checks, migrations, provider calls or publication. Runbook:
+  `apps/api/docs/futures-scanner.md`. This feature and Phase 7 acceptance remain unverified.
+
+- Phase 7 began with HEAD `71ee9c3`, 49 modified tracked paths and 62 untracked entries; all prior
+  changes were preserved. The owner then reserved testing and prohibited builds. Only inventory/
+  tooling audit and source edits occurred: no application tests, lint/type checks, migrations,
+  builds, provider calls, deployment, commit or push. Release status is NOT READY.
+- Unverified Phase 7 source candidates strengthen shared local disposable-DB admission (including
+  alternate DSNs/target overrides), root pytest dotenv/network isolation, inactive queue lease
+  rejection, historical replay pre/post-batch fencing, success/failure dispatcher ownership checks,
+  terminal commit semantics and protected failure-message sanitization. Added regressions remain
+  unrun. No schema, feature flags, accounting formulas, AI roles or execution capability changed.
+  Remote disposable Neon tests/write-smoke targets are now intentionally refused; local test names
+  require a separate `test` component. `docs/deployment.md` contains the authoritative release
+  runbook, candidate defect IDs, verification matrix and pending controlled-staging gates.
+- Initial tooling: Python 3.13.5/default Node 26 differ from image/CI Python 3.12/Node 22; Node 22
+  and PostgreSQL 17 are installed, Go is absent from PATH, installed tzdata is missing despite its
+  declaration. `pip check` passed installed metadata only. Docker info initially failed; Desktop
+  launch was requested, no readiness recheck or containers followed. No environment readiness or
+  Phase 1–6 integration/production-readiness claim is established. Owner verification is pending.
+
+
+- Phase 6 opt-in `paper_lab` adds owner-private virtual USDT portfolios and independent immutable
+  historical simulation versions. Existing finalized source-scoped candles are pinned by ID and
+  exact content fingerprints. Users manually record hypothetical acquire/dispose decisions; the
+  next finalized native close plus explicit adverse adjustment determines the simulated price.
+  Decimal accounting, weighted-average basis, fees, immutable ledger, bounded historical valuation,
+  completed equity/drawdown/performance and exact-compatible baselines remain deterministic.
+  Missing/changed/conflicted data suspends the batch; no later price substitution or real orders.
+- Migration `202612072000_paper_lab` follows Phase 5 with nine scoped tables, unique request/event
+  identities, immutable configuration/completed artifacts, transaction-origin and deferred ledger/
+  checkpoint guards. Existing journal tables hold private original notes and separate user-asserted
+  retrospective reviews; legacy reads enforce owner scope and shared brief/routine aggregates omit
+  Paper Lab notes. Research snapshots/experiments/assessments/paper plans remain distinct references.
+- `/paper-lab` APIs and a dedicated historical terminal tab provide virtual portfolios, explicit
+  preparation/step/pause/cancel/new-version operations, accounting, research inspection, reviews,
+  compatible baselines and paginated reproducible exports. Existing queue `paper_simulations`, job
+  `simulation.replay`, opt-in Compose profile `paper-lab` use bounded atomic batches, lease/attempt/
+  deadline fencing and checkpoints. Native decision views omit live quotes and future candles.
+- Eight private read-only Copilot tools explain explicitly selected completed simulations only in
+  retrospective mode, using existing provider budgets/billing and exact numeric citations. User
+  notes/review assertions cannot establish market/accounting facts; no additional AI agents or
+  automatic model/transaction calls. Simulations are excluded from the external integration gateway.
+  `PAPER_LAB_ENABLED=false` and twelve documented `PAPER_LAB_*` defaults are in `.env.example`;
+  ignored local env files are unchanged. Runbook: `apps/api/docs/backtest-experiments.md` Phase 6.
+- Phase 6 unit/disposable-PostgreSQL/mocked Playwright suites were added but not executed. No tests,
+  builds, lint, type checks, migrations, providers, deployment, commit or push were performed.
+  Phases 1–6 integration and all unapplied migration/accounting/lease/UI acceptance remain blocked
+  on authorized Phase 7 verification. Simplified OHLCV prices are not guaranteed fills; no blinded
+  experiment, calibrated future probability, optimization, real account access or order execution.
+
+
+- Phase 5 opt-in `research_copilot` adds user-owned persistent conversations over immutable Phase 2
+  snapshots, compatible Phase 3 cohorts/cases and completed Phase 4 findings. A bounded LangGraph
+  planner/retrieval/answer/validation workflow reuses the structured provider, queue and billing;
+  no replay/assessment generation or per-candle model calls occur. Fourteen typed read-only tools,
+  deterministic citation/numeric/scope checks, explicit research modes and exact-context memory
+  fence hindsight from as-of input. Older history uses bounded deterministic conversational summaries;
+  preferences are explicit enum-only education settings. Interpretation remains model generated.
+- Migration `202612071600_research_copilot` follows Phase 4 with eight scoped conversation/audit
+  tables, immutable context/completed response/checkpoint guards, ordered/quota indexes and
+  `research.chat` queue support. Existing research immutability is preserved. Worker queue
+  `research_copilot` and Compose profile `research-copilot` handle progress, leases, safe recovery,
+  cancellation and retention. Atomic first-call credit consumption and actual/unknown usage are
+  retained; ambiguous provider completion needs explicit retry. No migrations were applied.
+- `/research-copilot` provides owned history/context/messages/progress/cancel/retry/preferences/
+  export. Terminal Copilot adds validated structured responses, saved context/mode/history and
+  explicit deterministic chart citation navigation. A separately disabled read-only gateway uses
+  existing narrowly scoped revocable API keys, workspace rate limits and audit receipts. No
+  ChatGPT/MCP adapter or external vendor compatibility is claimed. All `RESEARCH_COPILOT_*`
+  defaults/settings are in `.env.example`; ignored local env files are unchanged. Runbook:
+  `apps/api/docs/llm-reasoning.md` Phase 5 section. Synthetic/disposable/mocked browser tests were
+  added, not run. Phases 1–5 readiness remains blocked on authorized migration/integration/acceptance
+  verification. No tests/builds/lint/type checks/provider calls/deployment/commit/push in this phase.
+
+- Phase 4 opt-in `ai_research` interprets immutable Phase 2 snapshots and compatible completed
+  Phase 3 evidence through LangGraph. Seven logical roles run in compact/detailed modes with bounded
+  calls/tokens/deadlines/revisions, independent critical review, deterministic scoped/temporal/numeric
+  citation checks and preserved contradictory evidence. As-of and retrospective modes remain separate;
+  no automatic candle-triggered model calls, forecasts, account access or execution are introduced.
+  New immutable assessment/request/role-call tables follow Phase 3 in migration
+  `202612071200_ai_research` (not applied). Existing queue `research.assess` / `research_assessments`
+  uses attempt fencing, heartbeat cancellation and matching completed-role reuse; unknown provider
+  completion requires explicit reassessment. Existing billing consumes one credit atomically with
+  the first provider-attempt record. AI Research extends terminal Intelligence/case inspection and
+  prepares a workspace-bound read-only evidence contract. `AI_RESEARCH_ENABLED=false`; existing LLM
+  configuration is reused, with cancellable OpenAI-compatible strict output required for this path.
+  No ignored local env changes or publication. Tests added, source formatting only; tests/builds/
+  lint/type checks/migrations/provider calls/deployment were not executed. Phases 1–4 remain
+  unverified. Runbook/settings/API/limitations: `apps/api/docs/llm-reasoning.md` (Phase 4 section).
+
+- Phase 3 snapshot-based historical research extends the existing backtest experiment table and
+  persistent queue under `backtest_experiments/research`, opt-in via `HISTORICAL_RESEARCH_ENABLED`
+  plus Phase 2 enablement. Immutable dataset/configuration identities, reference-only membership,
+  bounded checkpoint jobs, cancellation/retry/lease recovery, and batch-scoped frame reuse compose
+  Phase 2 snapshots with versioned outcomes. Pure statistics expose actual denominators, nominal
+  Wilson intervals, deduplication/overlap exclusions, matched baselines, and chronological partitions;
+  retained overlap withholds intervals. Existing case helpers compare as-of features without outcome
+  leakage. Terminal Experiments adds progress/results, separate fingerprint-checked original/future
+  charts, and raw paginated export. Existing signal backtests/calibration/profiles and Phases 1–2
+  remain compatible by design. Migration `202612062000_historical_research` follows Phase 2, not
+  applied. Tests added; no tests/builds/lint/type checks/migrations/deployment/publication executed.
+  No orders, account access, live selection, new AI agent, or probability promises. Runbook:
+  `apps/api/docs/backtest-experiments.md`. All phase acceptance remains unverified.
+
+- Phase 2 opt-in historical intelligence is implemented under `market_research` with
+  `MARKET_RESEARCH_ENABLED=false` and versioned default configuration JSON. Explicit UTC snapshots
+  use only same-source finalized 1h/5m windows closed by the observation time; quality gaps withhold
+  calculations. Existing indicators/swing predicates/regime resolver/candle/audit/RBAC/chart contracts
+  support independent oscillator divergences, confirmation-aware structure/pattern lifecycle,
+  volume/statistical deviations, competing hypotheses, bounded replay, and separately evaluated
+  later outcomes. No LLM, new strategy, live alert, or execution path is introduced. Immutable
+  workspace-scoped artifacts use durable identity/locks and migration `202612061600_market_research`
+  after Phase 1. Terminal Intelligence adds explicit historical controls/evidence and cutoff-aware
+  price-pivot overlays. Phase 1/manual scans are unchanged. Tests added; migration, tests, builds,
+  lint/type checks, and runtime acceptance NOT executed per user instruction. No local env change
+  or Phase 2 publication. Runbook: `apps/api/docs/analysis-run-lifecycle.md` (Phase 2 section).
 
 - Phase 1 continuous Binance Spot/USDT monitoring is implemented under `market_monitoring`, opt-in
   through `BINANCE_MONITORING_ENABLED` plus a workspace configuration. Manual/automatic liquid
@@ -45,7 +175,7 @@ compose evidence and paper-only plans but cannot execute trades or rewrite deter
   loading, browser-calculated indicators, saved signal overlays/evidence, scanner/setup links, and
   explicit existing signal AI generation. Panel sizes, favorites, drawings, and private research
   notes persist locally per user/workspace; they do not yet synchronize to the backend. Production
-  chart Q&A, browser WebSockets, shared research persistence, and drawing-anchor editing remain
+  live chart Q&A, browser WebSockets, shared research persistence, and drawing-anchor editing remain
   future work. Existing routes/public branding remain. The terminal avoids legacy shell identity
   reads and handles 401 once through an origin-protected cookie-expiry route; broader auth-provider
   consolidation remains. See `apps/web/docs/research-terminal.md`. No tests/builds run in this task.

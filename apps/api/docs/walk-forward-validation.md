@@ -125,3 +125,14 @@ Future diagnostic modules can read walk-forward validation windows and compariso
 stability evidence. They should treat this module as persisted context only and must not use it to
 auto-adjust profiles, rewrite confidence scores, mutate signals, send alerts, execute broker
 workflows, or produce advice.
+
+## Snapshot-based historical research
+
+`walk_forward_validation/research.py` extends the existing chronological window contract for Phase 2
+snapshot/outcome experiment inputs. Development, validation, and reserved evaluation boundaries are
+immutable, UTC, and half-open. A future outcome must finish inside its own observation partition;
+missing horizons and partition crossings never become neutral results. Frequency stability compares
+only sufficiently supported, non-overlapping partition samples. No detector optimization or random
+future/past mixing is introduced. Existing signal validation remains unchanged. Configuration,
+statistics, limitations, and unverified status are documented in
+[Backtest Experiments](backtest-experiments.md#phase-3-snapshot-based-historical-experiments).

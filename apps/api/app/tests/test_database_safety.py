@@ -61,3 +61,55 @@ def test_smoke_safety_rejects_write_checks_in_production_like_env() -> None:
             env=None,
             include_write_tests=True,
         )
+
+
+@pytest.mark.parametrize(
+    "target",
+    [
+        "postgresql://analyst:secret@production.neon.tech/quantrift_test",
+        "postgresql://analyst:secret@localhost/quantrift",
+        "postgresql://analyst:secret@localhost/contest",
+        "postgresql://analyst:secret@localhost/quantrift_test?host=production.neon.tech",
+        "postgresql://analyst:secret@localhost/quantrift_test?hostaddr=192.0.2.1",
+        "postgresql://analyst:secret@localhost/quantrift_test?service=production",
+        "postgresql://analyst:secret@localhost:invalid/quantrift_test",
+        "postgresql://analyst:secret@localhost:0/quantrift_test",
+        "sqlite:///quantrift_test",
+        "",
+    ],
+)
+def test_disposable_target_rejects_remote_ambiguous_or_redirected_connections(target: str) -> None:
+    with pytest.raises(UnsafeDatabaseTargetError) as error:
+        validate_test_database_target(target, None, "test", None, "isolated verification")
+    assert "secret" not in str(error.value)
+    assert "production.neon.tech" not in str(error.value)
+
+
+@pytest.mark.parametrize(
+    "target",
+    [
+        "postgresql://analyst:secret@127.0.0.1:55479/quantrift_test",
+        "postgresql+asyncpg://analyst:secret@localhost/quantrift_test?ssl=disable",
+        "postgresql://analyst:secret@[::1]/test_quantrift",
+        "postgresql://analyst:secret@postgres/quantrift_test_fresh",
+    ],
+)
+def test_disposable_local_database_names_are_accepted(target: str) -> None:
+    validate_test_database_target(target, None, "test", None, "isolated verification")
+
+
+def test_connection_identity_does_not_depend_on_credentials_driver_or_ssl_options() -> None:
+    with pytest.raises(UnsafeDatabaseTargetError, match="TEST_DATABASE_URL equals DATABASE_URL"):
+        validate_test_database_target(
+            "postgresql+asyncpg://test:other@db.neon.tech/research?ssl=require",
+            "postgres://admin:secret@db.neon.tech:5432/research?sslmode=require",
+            "production", None, "isolated verification",
+        )
+
+
+def test_custom_smoke_write_target_requires_disposable_database() -> None:
+    with pytest.raises(UnsafeDatabaseTargetError):
+        validate_smoke_database_target(
+            "CUSTOM_DATABASE_URL", "postgresql://user:secret@production.neon.tech/live",
+            None, "test", None, True,
+        )

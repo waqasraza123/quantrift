@@ -71,6 +71,15 @@ export type TerminalChartProps = {
   theme: "dark" | "light";
   indicators: IndicatorOptions;
   drawings: Drawing[];
+  researchDrawings?: Drawing[];
+  researchSnapshotId?: string;
+  researchFocus?: {
+    snapshotId: string;
+    timestamp: string;
+    timeframe: string;
+  } | null;
+  researchCutoff?: string;
+  candleDurationMs?: number;
   tool: DrawingTool;
   zones: ChartZone[];
   signalTime?: string;

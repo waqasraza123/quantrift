@@ -23,6 +23,8 @@ import {
   type SeriesType,
   type UTCTimestamp,
 } from "lightweight-charts";
+import { timeframeToMilliseconds } from "@/lib/charts/candles";
+import { researchChartCandles } from "@/lib/market-research/chart";
 import { calculateChartIndicators } from "@/lib/terminal/indicators";
 import type {
   TerminalChartHandle,
@@ -44,6 +46,7 @@ export const TerminalChart = forwardRef<
   const latest = useRef(props);
   latest.current = props;
   const [hover, setHover] = useState<{
+    timestamp: string;
     open: number;
     high: number;
     low: number;
@@ -239,9 +242,16 @@ export const TerminalChart = forwardRef<
     let initialized = false;
     let previousStart = "";
     let previousLength = 0;
+    let previousCutoff: string | undefined;
+    let previousFocus = "";
     updateData.current = () => {
       const current = latest.current;
-      const candles = current.candles;
+      const cutoffChanged = current.researchCutoff !== previousCutoff;
+      const candles = researchChartCandles(
+        current.candles,
+        current.researchCutoff,
+        current.candleDurationMs,
+      );
       const priceData = candles.map((candle) => ({
         time: stamp(candle.timestamp),
         open: candle.open,
@@ -253,6 +263,7 @@ export const TerminalChart = forwardRef<
       const range = instance.timeScale().getVisibleLogicalRange();
       if (
         initialized &&
+        !cutoffChanged &&
         candles[0]?.timestamp === previousStart &&
         candles.length === previousLength &&
         priceData.length
@@ -284,26 +295,57 @@ export const TerminalChart = forwardRef<
           color: point.value >= 0 ? "#4bb8aa80" : "#e6807980",
         })),
       );
-      drawings.setData(current.drawings, current.zones);
+      drawings.setData(
+        [...current.drawings, ...(current.researchDrawings || [])],
+        current.zones,
+      );
       const signalStamp = current.signalTime ? stamp(current.signalTime) : null;
       const signalCandle = signalStamp
         ? candles.find((candle) => stamp(candle.timestamp) >= signalStamp)
         : null;
+      const focus =
+        current.researchCutoff &&
+        current.researchFocus?.snapshotId === current.researchSnapshotId &&
+        timeframeToMilliseconds(current.researchFocus.timeframe) ===
+          current.candleDurationMs
+          ? current.researchFocus
+          : null;
+      const focusCandle = focus
+        ? candles.find(
+            (candle) =>
+              candle.isFinal &&
+              stamp(candle.timestamp) === stamp(focus.timestamp),
+          )
+        : undefined;
       markers.setMarkers(
-        signalCandle
-          ? [
-              {
-                time: stamp(signalCandle.timestamp),
-                position: "aboveBar",
-                color: "#d6af69",
-                shape: "circle",
-                text: "Signal",
-                id: "signal",
-              },
-            ]
-          : [],
+        [
+          ...(signalCandle
+            ? [
+                {
+                  time: stamp(signalCandle.timestamp),
+                  position: "aboveBar" as const,
+                  color: "#d6af69",
+                  shape: "circle" as const,
+                  text: "Signal",
+                  id: "signal",
+                },
+              ]
+            : []),
+          ...(focusCandle
+            ? [
+                {
+                  time: stamp(focusCandle.timestamp),
+                  position: "belowBar" as const,
+                  color: "#70c8b9",
+                  shape: "arrowUp" as const,
+                  text: "Cited historical evidence",
+                  id: "copilot-citation",
+                },
+              ]
+            : []),
+        ].sort((left, right) => Number(left.time) - Number(right.time)),
       );
-      if (!initialized && candles.length) {
+      if ((!initialized || cutoffChanged) && candles.length) {
         instance.timeScale().setVisibleLogicalRange({
           from: Math.max(0, candles.length - 100),
           to: candles.length + 5,
@@ -319,6 +361,18 @@ export const TerminalChart = forwardRef<
           to: range.to + Math.max(0, added),
         });
       }
+      const focusKey = focus ? `${focus.snapshotId}:${focus.timestamp}` : "";
+      if (focusCandle && focusKey !== previousFocus) {
+        const index = candles.indexOf(focusCandle);
+        instance
+          .timeScale()
+          .setVisibleLogicalRange({
+            from: Math.max(0, index - 40),
+            to: Math.min(candles.length + 5, index + 40),
+          });
+        previousFocus = focusKey;
+      } else if (!focus) previousFocus = "";
+      previousCutoff = current.researchCutoff;
       previousStart = candles[0]?.timestamp || "";
       previousLength = candles.length;
     };
@@ -398,7 +452,17 @@ export const TerminalChart = forwardRef<
 
   useEffect(() => {
     updateData.current?.();
-  }, [props.candles, props.drawings, props.zones, props.signalTime]);
+  }, [
+    props.candles,
+    props.drawings,
+    props.zones,
+    props.signalTime,
+    props.researchCutoff,
+    props.researchDrawings,
+    props.researchFocus,
+    props.researchSnapshotId,
+    props.candleDurationMs,
+  ]);
   useEffect(() => {
     firstPoint.current = null;
     setPending(false);
@@ -407,7 +471,18 @@ export const TerminalChart = forwardRef<
       handleScale: props.tool === "cursor",
     });
   }, [props.tool]);
-  const candle = hover || props.candles.at(-1);
+  const visibleCandles = researchChartCandles(
+    props.candles,
+    props.researchCutoff,
+    props.candleDurationMs,
+  );
+  const candle =
+    hover &&
+    (!props.researchCutoff ||
+      Date.parse(hover.timestamp) + (props.candleDurationMs || 0) <=
+        Date.parse(props.researchCutoff))
+      ? hover
+      : visibleCandles.at(-1);
   return (
     <div className={`qt-chart ${props.tool !== "cursor" ? "qt-drawing" : ""}`}>
       <div className="qt-ohlc" aria-live="off">

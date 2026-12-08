@@ -287,3 +287,14 @@ fixture and confirm the same scan identity, stop/restart the Go worker long enou
 and inspect recovery attempts and return to `READY`. Pause/resume monitoring and verify personal
 watchlists remain intact. Public-data smoke testing is optional and requires no Binance account.
 No real-money order execution, account authentication, or trading permissions are introduced.
+
+
+## Phase 7 release verification record
+
+The latest instruction reserves testing/builds for the owner. This source hardening pass did not
+execute migrations, application tests, lint/type checks, builds, providers or acceptance workflows.
+Earlier implementation statements remain unverified. Shared candidate changes address disposable
+DB/env isolation and queue lease/terminal persistence; they do not establish numerical, temporal,
+security or end-to-end correctness. See the authoritative
+[release runbook and verification matrix](../../../docs/deployment.md#phase-7-release-runbook-and-readiness-record)
+for source defect references, environment observations, pending commands and controlled staging gates.

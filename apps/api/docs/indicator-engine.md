@@ -206,3 +206,13 @@ LLM explanations
 news correlation
 indicator tests or golden datasets
 ```
+
+## Phase 2 research series
+
+MACD now exposes an aligned reusable line/signal/histogram series while preserving the existing
+latest-value payload and 12/26/9 defaults. New reusable PPO and rolling population statistics support
+percentage-normalized momentum, Z-scores, Bollinger Bands, and moving-average deviations. The opt-in
+historical research engine reuses existing rolling RSI, SMA-seeded EMA, and true-range ATR semantics;
+it does not change single-timeframe classification. Full definitions, zero/missing handling,
+configuration, immutable evidence, and unverified test status are in
+[Analysis Run Lifecycle](analysis-run-lifecycle.md#phase-2-deterministic-historical-market-research).

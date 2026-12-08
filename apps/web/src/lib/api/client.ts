@@ -7,13 +7,17 @@ type RequestOptions = {
   query?: Record<string, QueryValue>;
   timeoutMs?: number;
   optional?: boolean;
+  normalize?: boolean;
 };
-type RequestMethod = "GET" | "POST" | "PATCH" | "DELETE";
+type RequestMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 type ApiHeaders = Record<string, string>;
 
 const defaultTimeoutMs = 7000;
 
-export async function apiGet<T>(path: string, options: RequestOptions = {}): Promise<ApiResult<T>> {
+export async function apiGet<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<ApiResult<T>> {
   return apiRequest<T>("GET", path, undefined, options);
 }
 
@@ -31,9 +35,17 @@ export async function apiPostForm<T>(
   options: RequestOptions = {},
 ): Promise<ApiResult<T>> {
   const env = getPublicEnv();
-  const url = buildRequestUrl(await requestApiBaseUrl(env), "POST", path, options.query);
+  const url = buildRequestUrl(
+    await requestApiBaseUrl(env),
+    "POST",
+    path,
+    options.query,
+  );
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), options.timeoutMs || defaultTimeoutMs);
+  const timeoutId = setTimeout(
+    () => controller.abort(),
+    options.timeoutMs || defaultTimeoutMs,
+  );
   try {
     const response = await fetch(url, {
       method: "POST",
@@ -43,7 +55,9 @@ export async function apiPostForm<T>(
       },
       body,
       cache: "no-store",
-      signal: options.signal ? AbortSignal.any([controller.signal, options.signal]) : controller.signal,
+      signal: options.signal
+        ? AbortSignal.any([controller.signal, options.signal])
+        : controller.signal,
     });
     const payload = await parseResponse(response);
     if (!response.ok) {
@@ -62,7 +76,9 @@ export async function apiPostForm<T>(
       ok: true,
       status: response.status,
       url,
-      data: normalizeApiPayload(payload) as T,
+      data: (options.normalize === false
+        ? payload
+        : normalizeApiPayload(payload)) as T,
     };
   } catch (error) {
     const isAbort = error instanceof Error && error.name === "AbortError";
@@ -89,7 +105,10 @@ export function apiPatch<T>(
   return apiRequest<T>("PATCH", path, body, options);
 }
 
-export function apiDelete<T>(path: string, options: RequestOptions = {}): Promise<ApiResult<T>> {
+export function apiDelete<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<ApiResult<T>> {
   return apiRequest<T>("DELETE", path, undefined, options);
 }
 
@@ -100,9 +119,17 @@ async function apiRequest<T>(
   options: RequestOptions,
 ): Promise<ApiResult<T>> {
   const env = getPublicEnv();
-  const url = buildRequestUrl(await requestApiBaseUrl(env), method, path, options.query);
+  const url = buildRequestUrl(
+    await requestApiBaseUrl(env),
+    method,
+    path,
+    options.query,
+  );
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), options.timeoutMs || defaultTimeoutMs);
+  const timeoutId = setTimeout(
+    () => controller.abort(),
+    options.timeoutMs || defaultTimeoutMs,
+  );
   try {
     const response = await fetch(url, {
       method,
@@ -111,9 +138,12 @@ async function apiRequest<T>(
         ...(await requestAuthHeaders(env)),
         ...(body === undefined ? {} : { "content-type": "application/json" }),
       },
-      body: body === undefined ? undefined : JSON.stringify(stripUndefined(body)),
+      body:
+        body === undefined ? undefined : JSON.stringify(stripUndefined(body)),
       cache: "no-store",
-      signal: options.signal ? AbortSignal.any([controller.signal, options.signal]) : controller.signal,
+      signal: options.signal
+        ? AbortSignal.any([controller.signal, options.signal])
+        : controller.signal,
     });
     const payload = await parseResponse(response);
     if (!response.ok) {
@@ -132,7 +162,9 @@ async function apiRequest<T>(
       ok: true,
       status: response.status,
       url,
-      data: normalizeApiPayload(payload) as T,
+      data: (options.normalize === false
+        ? payload
+        : normalizeApiPayload(payload)) as T,
     };
   } catch (error) {
     const isAbort = error instanceof Error && error.name === "AbortError";
@@ -190,7 +222,9 @@ async function requestAuthHeaders(env = getPublicEnv()): Promise<ApiHeaders> {
     import("@/config/serverEnv"),
   ]);
   const cookieStore = await cookies();
-  const sessionToken = cookieStore.get(getServerApiProxyEnv().authSessionCookieName)?.value;
+  const sessionToken = cookieStore.get(
+    getServerApiProxyEnv().authSessionCookieName,
+  )?.value;
   if (sessionToken) {
     headers.authorization = `Bearer ${sessionToken}`;
   }
@@ -209,10 +243,17 @@ function browserBearerToken(storageKey: string | null): string | null {
   if (!storageKey || typeof window === "undefined") {
     return null;
   }
-  return window.localStorage.getItem(storageKey) || window.sessionStorage.getItem(storageKey);
+  return (
+    window.localStorage.getItem(storageKey) ||
+    window.sessionStorage.getItem(storageKey)
+  );
 }
 
-function buildUrl(baseUrl: string, path: string, query?: Record<string, QueryValue>): string {
+function buildUrl(
+  baseUrl: string,
+  path: string,
+  query?: Record<string, QueryValue>,
+): string {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   const url = new URL(`${baseUrl}${normalizedPath}`);
   Object.entries(query || {}).forEach(([key, value]) => {
@@ -230,8 +271,15 @@ function buildRequestUrl(
   query?: Record<string, QueryValue>,
 ): string {
   const env = getPublicEnv();
-  if ((method !== "GET" || env.authMode === "session") && typeof window !== "undefined") {
-    return buildUrl(window.location.origin, `/api/backend/${normalizeProxyPath(path)}`, query);
+  if (
+    (method !== "GET" || env.authMode === "session") &&
+    typeof window !== "undefined"
+  ) {
+    return buildUrl(
+      window.location.origin,
+      `/api/backend/${normalizeProxyPath(path)}`,
+      query,
+    );
   }
   return buildUrl(baseUrl, path, query);
 }
@@ -327,4 +375,73 @@ function normalizeApiPayload(value: unknown): unknown {
 
 function camelToSnake(value: string): string {
   return value.replace(/[A-Z]/g, (match) => `_${match.toLowerCase()}`);
+}
+
+export async function apiProgressStream<T>(
+  path: string,
+  options: RequestOptions & {
+    after: number;
+    onEvent: (event: T) => Promise<void> | void;
+  },
+): Promise<void> {
+  const env = getPublicEnv();
+  const url = buildRequestUrl(await requestApiBaseUrl(env), "GET", path, {
+    ...options.query,
+    after: options.after,
+    stream: true,
+  });
+  const response = await fetch(url, {
+    headers: {
+      ...(await requestAuthHeaders(env)),
+      accept: "text/event-stream",
+      "last-event-id": String(options.after),
+    },
+    cache: "no-store",
+    signal: options.signal,
+  });
+  if (
+    !response.ok ||
+    !response.body ||
+    !response.headers.get("content-type")?.includes("text/event-stream")
+  )
+    throw new Error(
+      "Research progress stream is unavailable; reconnecting through the bounded event endpoint.",
+    );
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let pending = "";
+  try {
+    while (true) {
+      const part = await reader.read();
+      pending += decoder
+        .decode(part.value, { stream: !part.done })
+        .replace(/\r\n/g, "\n");
+      if (pending.length > 131072)
+        throw new Error("Research progress exceeded the bounded event buffer.");
+      let end = pending.indexOf("\n\n");
+      while (end >= 0) {
+        const packet = pending.slice(0, end);
+        pending = pending.slice(end + 2);
+        const data = packet
+          .split("\n")
+          .filter((line) => line.startsWith("data: "))
+          .map((line) => line.slice(6))
+          .join("\n");
+        if (data) await options.onEvent(JSON.parse(data) as T);
+        end = pending.indexOf("\n\n");
+      }
+      if (part.done) return;
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
+  }
+}
+
+export function apiPut<T>(
+  path: string,
+  body?: unknown,
+  options: RequestOptions = {},
+): Promise<ApiResult<T>> {
+  return apiRequest<T>("PUT", path, body, options);
 }

@@ -23,6 +23,7 @@ dependencies = [
     "redis>=5.2.0",
     "sqlalchemy[asyncio]>=2.0.36",
     "stripe==16.1.0",
+    "tzdata>=2025.2",
     "uvicorn[standard]>=0.34.0",
 ]
 

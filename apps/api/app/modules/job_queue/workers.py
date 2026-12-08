@@ -2,11 +2,22 @@ import asyncio
 import logging
 import random
 from collections.abc import Awaitable, Callable
+from functools import partial
 from uuid import UUID, uuid4
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.modules.ai_research.jobs import (
+    handle_research_assessment_job,
+    reconcile_research_assessments,
+)
+from app.modules.paper_lab.jobs import handle_paper_replay, reconcile_paper_jobs
+from app.modules.research_copilot.jobs import handle_copilot_job, reconcile_copilot
 from app.config import Settings
+from app.modules.backtest_experiments.research.jobs import (
+    handle_historical_research_job,
+    reconcile_exhausted_research_jobs,
+)
 from app.modules.billing.jobs import handle_billing_job
 from app.modules.equity_data.jobs import handle_equity_data_operation_job
 from app.modules.job_queue.dispatcher import JobQueueDispatcher
@@ -33,7 +44,13 @@ class JobQueueWorkerRuntime:
         self.worker_id = worker_id or f"job-queue-worker-{queue_name}-{uuid4()}"
         self.logger = logger or logging.getLogger(__name__)
         self.sleep = sleep
-        self.max_concurrency = max(1, min(max_concurrency, 50))
+        queue_limit = {
+            "historical_research": settings.historical_research_worker_concurrency,
+            "research_assessments": settings.ai_research_worker_concurrency,
+            "research_copilot": settings.research_copilot_worker_concurrency,
+            "paper_simulations": settings.paper_lab_worker_concurrency,
+        }.get(queue_name, 50)
+        self.max_concurrency = max(1, min(max_concurrency, queue_limit))
         self.stopping = asyncio.Event()
         self.heartbeat = RuntimeWorkerHeartbeatClient(
             session_factory=session_factory,
@@ -72,14 +89,46 @@ class JobQueueWorkerRuntime:
             )
 
     async def poll_once(self) -> int:
+        if self.queue_name == "paper_simulations" and not self.settings.paper_lab_enabled:
+            async with self.session_factory() as session:
+                await reconcile_paper_jobs(session, self.settings)
+            return 0
+        if self.queue_name == "research_copilot" and not self.settings.research_copilot_enabled:
+            async with self.session_factory() as session:
+                await reconcile_copilot(session, self.settings)
+            return 0
+        if self.queue_name == "research_assessments" and (
+            not self.settings.ai_research_enabled or not self.settings.market_research_enabled
+        ):
+            return 0
+        if self.queue_name == "historical_research" and (
+            not self.settings.historical_research_enabled
+            or not self.settings.market_research_enabled
+        ):
+            return 0
         async with self.session_factory() as session:
+            if self.queue_name == "paper_simulations":
+                await reconcile_paper_jobs(session, self.settings)
+            if self.queue_name == "research_copilot":
+                await reconcile_copilot(session, self.settings)
+            if self.queue_name == "research_assessments":
+                await reconcile_research_assessments(session, self.settings)
+            if self.queue_name == "historical_research":
+                await reconcile_exhausted_research_jobs(session, self.settings)
             service = JobQueueService(session, settings=self.settings)
             jobs = await service.claim_jobs(
                 queue_name=self.queue_name,
                 worker_id=self.worker_id,
                 limit=(
                     min(self.settings.job_queue_claim_batch_size, self.max_concurrency)
-                    if self.queue_name == "trade_suggestions"
+                    if self.queue_name
+                    in {
+                        "trade_suggestions",
+                        "historical_research",
+                        "research_assessments",
+                        "research_copilot",
+                        "paper_simulations",
+                    }
                     else self.settings.job_queue_claim_batch_size
                 ),
             )
@@ -103,7 +152,31 @@ class JobQueueWorkerRuntime:
                     JobQueueJobType.TRADE_AGENT_SUGGEST.value,
                     handle_trade_suggestion_job,
                 )
-                dispatcher.register_handler(JobQueueJobType.BILLING_RECONCILE.value, handle_billing_job)
+                dispatcher.register_handler(
+                    JobQueueJobType.BILLING_RECONCILE.value, handle_billing_job
+                )
+                dispatcher.register_handler(
+                    JobQueueJobType.HISTORICAL_RESEARCH.value,
+                    partial(handle_historical_research_job, settings=self.settings),
+                )
+                dispatcher.register_handler(
+                    JobQueueJobType.RESEARCH_ASSESS.value,
+                    partial(
+                        handle_research_assessment_job,
+                        settings=self.settings,
+                        factory=self.session_factory,
+                    ),
+                )
+                dispatcher.register_handler(
+                    JobQueueJobType.RESEARCH_CHAT.value,
+                    partial(
+                        handle_copilot_job, settings=self.settings, factory=self.session_factory
+                    ),
+                )
+                dispatcher.register_handler(
+                    JobQueueJobType.PAPER_REPLAY.value,
+                    partial(handle_paper_replay, settings=self.settings),
+                )
                 await dispatcher.dispatch_job(job_id, self.worker_id)
 
         await asyncio.gather(*(run_one(job_id) for job_id in job_ids))

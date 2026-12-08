@@ -106,3 +106,26 @@ The aggregation layer intentionally avoids broker-accounting, account-return, an
 ## Verification
 
 Tests were added for the calculator and service seams, but no builds, tests, Ruff, mypy, pytest, Alembic, app startup, or verification commands were run for this implementation because the user requested file edits only.
+
+## Phase 2 research observations
+
+`outcomes/research.py` adds descriptive later-outcome calculation for immutable research snapshots,
+without requiring an artificial directional signal. The existing candle repository, final-candle
+quality rules, permissions, and timeframe boundaries are reused. Original facts/hypotheses and later
+outcomes use separate immutable tables. Horizon completeness, explicit evaluated-at cutoffs,
+workspace/source isolation, unique evaluation identity, and descriptive level/recovery labels are
+specified in
+[Analysis Run Lifecycle](analysis-run-lifecycle.md#phase-2-deterministic-historical-market-research).
+No probabilities, account returns, broker instructions, or second backtesting framework are added.
+These tests and migrations remain unexecuted.
+
+## Phase 3 statistical research outcome definitions
+
+`outcomes/research_statistics.py` adds versioned definitions to the existing research-outcome table,
+including objective return excursions, realized log-return variation, fixed historical-mean distance,
+range/boundary behavior, and nullable continuation/reversal/activity labels. Outcome definition hashes
+prevent mixing thresholds; read responses expose `evaluationVersion`. Original snapshot and v1
+outcomes remain unchanged. Complete horizons, workspace/source isolation, partition boundaries,
+future-input fingerprints, and statistical denominators are described in
+[Backtest Experiments](backtest-experiments.md#phase-3-snapshot-based-historical-experiments).
+No migrations or tests were run for Phase 3.

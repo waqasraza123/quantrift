@@ -150,3 +150,41 @@ implementation, as requested. Before enabling production, verify the migration i
 database, ownership/RBAC, concurrent submission limits, queue interruption/deadlines, malformed
 provider output, reviewer veto/revision paths, BUY/SELL geometry and exact 2:1 boundaries,
 freshness changes, saved history, and browser overlays. Test with mocked model responses first.
+
+## Historical research assessments
+
+Phase 4 adds a separate opt-in AI Research panel inside terminal Intelligence and historical case
+inspection. It reuses LangGraph, structured model calls, persistent jobs and billing infrastructure
+without using the BUY/SELL/WAIT suggestion schema. Seven logical research roles interpret immutable
+snapshots and compatible historical evidence, with bounded critical review and deterministic numeric
+reference validation. No candle automatically requests an assessment.
+
+Configuration, temporal modes, endpoints, queue operations, budgets, accounting, tests and remaining
+verification are documented in [Multi-LLM Scenario Reasoning](../apps/api/docs/llm-reasoning.md#phase-4-historical-ai-research-assessments).
+`AI_RESEARCH_ENABLED=false` by default. No Phase 4 migration, test, build or live-provider acceptance
+has been executed; the existing suggestion workflow retains its contract.
+
+
+Phase 5 adds an explicitly requested historical conversational interface over existing snapshots,
+completed experiments and saved assessments. It cannot mutate these artifacts or start replay,
+specialist generation or execution. Context versions, temporal memory, scoped read-only tools,
+validated citations, worker operations and unverified acceptance are documented in
+[the AI runbook](../apps/api/docs/llm-reasoning.md#phase-5-conversational-historical-research-copilot).
+
+## Phase 6 historical educational simulations
+
+Observational paper plans remain research artifacts, not completed transactions or virtual holdings.
+The separate opt-in Paper Lab records only manually authored historical hypothetical decisions and
+deterministic virtual accounting. A plan, eligible snapshot, completed experiment or as-of reviewed
+assessment may be linked for traceability; no suggestion/assessment automatically allocates funds,
+chooses quantities or creates transactions. Next-finalized-close prices and hypothetical costs are
+explicit simulation assumptions, not guaranteed fills or exchange account fees.
+
+Original notes use the existing journal with private owner checks and immutable simulation links;
+retrospective review remains separate and cannot rewrite what was known. Optional Copilot reflection
+reads completed accounting in explicit retrospective mode and reuses existing usage limits. No new
+AI agent, execution adapter, account credential, live selection or ChatGPT/MCP integration is added.
+See [Historical Paper Lab](../apps/api/docs/backtest-experiments.md#phase-6-historical-paper-lab)
+for schema, APIs, workers, formulas, bounds and deferred acceptance requirements. All Phase 6
+migrations and automated checks remain unexecuted.
+

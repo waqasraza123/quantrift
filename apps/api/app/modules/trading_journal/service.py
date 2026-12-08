@@ -32,8 +32,16 @@ from app.modules.workspaces.models import Workspace
 
 
 class TradingJournalService:
-    def __init__(self, session: AsyncSession, settings: Settings | None = None) -> None:
+    def __init__(
+        self,
+        session: AsyncSession,
+        settings: Settings | None = None,
+        *,
+        actor_user_id: UUID | None = None,
+        actor_workspace_id: UUID | None = None,
+    ) -> None:
         self.session = session
+        self.actor_user_id, self.actor_workspace_id = actor_user_id, actor_workspace_id
         self.settings = settings or get_settings()
         self.repository = TradingJournalRepository(session)
 
@@ -90,6 +98,7 @@ class TradingJournalService:
     ) -> list[JournalEntryRead]:
         await self.ensure_workspace(workspace_id)
         entries = await self.repository.list_entries(
+            paper_owner_id=self.actor_user_id if self.actor_workspace_id == workspace_id else None,
             workspace_id=workspace_id,
             user_id=user_id,
             signal_id=signal_id,
@@ -107,6 +116,12 @@ class TradingJournalService:
         payload: JournalEntryUpdateRequest,
     ) -> JournalEntryRead:
         entry = await self.get_entry_or_raise(entry_id)
+        if entry.metadata_json.get("paperLab") is True:
+            raise AppError(
+                409,
+                "paper_original_notes_immutable",
+                "Original simulation notes are immutable. Append a separate retrospective reflection.",
+            )
         fields = payload.model_fields_set
         if "user_id" in fields:
             await self.validate_user(entry.workspace_id, payload.user_id)
@@ -154,6 +169,12 @@ class TradingJournalService:
 
     async def archive_journal_entry(self, entry_id: UUID) -> JournalEntryRead:
         entry = await self.get_entry_or_raise(entry_id)
+        if entry.metadata_json.get("paperLab") is True:
+            raise AppError(
+                409,
+                "paper_original_notes_immutable",
+                "Archive the virtual portfolio while retaining original simulation notes.",
+            )
         entry.status = JournalEntryStatus.ARCHIVED.value
         await self.repository.update_entry(entry)
         await self.session.commit()
@@ -231,7 +252,12 @@ class TradingJournalService:
 
     async def get_entry_or_raise(self, entry_id: UUID) -> JournalEntry:
         entry = await self.repository.get_entry(entry_id)
-        if entry is None:
+        if entry is None or (
+            entry.metadata_json.get("paperLab") is True
+            and (
+                entry.user_id != self.actor_user_id or entry.workspace_id != self.actor_workspace_id
+            )
+        ):
             raise AppError(404, "journal_entry_not_found", "Journal entry not found")
         return entry
 

@@ -1,6 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { FuturesScanner } from "@/components/scanner/FuturesScanner";
+import { ResearchCopilotPanel } from "./ResearchCopilotPanel";
+import { HistoricalExperimentPanel } from "./HistoricalExperimentPanel";
+import { ResearchIntelligencePanel } from "./ResearchIntelligencePanel";
 import { Icon } from "./Icon";
 import type { TerminalWorkspaceState } from "./useTerminalWorkspace";
 import { toolNames } from "@/lib/terminal/types";
@@ -47,20 +51,42 @@ export function AnalysisPanel({ state }: { state: TerminalWorkspaceState }) {
             if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key))
               return;
             event.preventDefault();
-            const tabs = ["Overview", "Evidence", "History", "Research"];
+            const tabs = [
+              "Overview",
+              "Futures",
+              "Evidence",
+              "History",
+              "Research",
+              "Intelligence",
+              "Experiments",
+              "Copilot",
+              "Paper Lab",
+            ];
             const current = tabs.indexOf(bottomTab);
             const index =
               event.key === "Home"
                 ? 0
                 : event.key === "End"
-                  ? 3
-                  : (current + (event.key === "ArrowRight" ? 1 : 3)) % 4;
+                  ? tabs.length - 1
+                  : (current +
+                      (event.key === "ArrowRight" ? 1 : tabs.length - 1)) %
+                    tabs.length;
             setBottomTab(tabs[index]);
             update({ bottomOpen: true });
             document.getElementById(`qt-tab-${tabs[index]}`)?.focus();
           }}
         >
-          {["Overview", "Evidence", "History", "Research"].map((tab) => (
+          {[
+            "Overview",
+            "Futures",
+            "Evidence",
+            "History",
+            "Research",
+            "Intelligence",
+            "Experiments",
+            "Copilot",
+            "Paper Lab",
+          ].map((tab) => (
             <button
               key={tab}
               role="tab"
@@ -103,6 +129,16 @@ export function AnalysisPanel({ state }: { state: TerminalWorkspaceState }) {
           id="qt-analysis-content"
           aria-labelledby={`qt-tab-${bottomTab}`}
         >
+          {bottomTab === "Futures" && workspace && (
+            <FuturesScanner workspaceId={workspace.id} />
+          )}
+          {bottomTab === "Copilot" && <ResearchCopilotPanel state={state} />}
+          {bottomTab === "Experiments" && (
+            <HistoricalExperimentPanel state={state} />
+          )}
+          {bottomTab === "Intelligence" && (
+            <ResearchIntelligencePanel state={state} />
+          )}
           {bottomTab === "Overview" && (
             <div className="qt-overview-grid">
               <section>

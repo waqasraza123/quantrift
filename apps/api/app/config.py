@@ -47,7 +47,72 @@ class Settings(BaseSettings):
     database_url: SecretStr | None = None
     direct_url: SecretStr | None = None
     redis_url: SecretStr | None = None
+    paper_lab_enabled: bool = False
+    paper_lab_max_portfolios: int = Field(default=10, ge=1, le=100)
+    paper_lab_max_runs_per_portfolio: int = Field(default=50, ge=1, le=500)
+    paper_lab_max_days: int = Field(default=365, ge=1, le=1095)
+    paper_lab_max_observations: int = Field(default=10000, ge=10, le=50000)
+    paper_lab_max_decisions: int = Field(default=1000, ge=1, le=10000)
+    paper_lab_max_symbols: int = Field(default=5, ge=1, le=10)
+    paper_lab_batch_size: int = Field(default=50, ge=1, le=250)
+    paper_lab_worker_concurrency: int = Field(default=1, ge=1, le=4)
+    paper_lab_workspace_concurrency: int = Field(default=2, ge=1, le=10)
+    paper_lab_job_deadline_seconds: int = Field(default=600, ge=30, le=3600)
+    paper_lab_export_page_size: int = Field(default=100, ge=1, le=100)
+    research_copilot_enabled: bool = False
+    research_copilot_external_enabled: bool = False
+    research_copilot_max_message_chars: int = Field(default=4000, ge=200, le=8000)
+    research_copilot_max_tool_calls: int = Field(default=5, ge=1, le=10)
+    research_copilot_max_model_calls: int = Field(default=3, ge=2, le=5)
+    research_copilot_max_context_tokens: int = Field(default=64000, ge=4000, le=200000)
+    research_copilot_max_context_bytes: int = Field(default=96000, ge=8000, le=500000)
+    research_copilot_max_total_tokens: int = Field(default=200000, ge=8000, le=1000000)
+    research_copilot_max_output_tokens: int = Field(default=4096, ge=512, le=16384)
+    research_copilot_deadline_seconds: int = Field(default=180, ge=30, le=900)
+    research_copilot_call_timeout_seconds: int = Field(default=60, ge=1, le=180)
+    research_copilot_queue_timeout_seconds: int = Field(default=300, ge=30, le=1800)
+    research_copilot_recent_messages: int = Field(default=8, ge=2, le=30)
+    research_copilot_history_entry_chars: int = Field(default=1000, ge=100, le=1000)
+    research_copilot_worker_concurrency: int = Field(default=1, ge=1, le=4)
+    research_copilot_workspace_active_limit: int = Field(default=2, ge=1, le=20)
+    research_copilot_workspace_hourly_limit: int = Field(default=30, ge=1, le=200)
+    research_copilot_retention_days: int = Field(default=30, ge=1, le=365)
+    research_copilot_external_per_minute: int = Field(default=10, ge=1, le=120)
+    ai_research_enabled: bool = False
+    ai_research_context_selection_json: str = "{}"
+    ai_research_max_context_bytes: int = Field(default=100000, ge=8000, le=500000)
+    ai_research_max_calls: int = Field(default=10, ge=4, le=24)
+    ai_research_max_output_tokens: int = Field(default=6144, ge=256, le=16384)
+    ai_research_max_total_tokens: int = Field(default=500000, ge=1000, le=1000000)
+    ai_research_deadline_seconds: int = Field(default=300, ge=30, le=900)
+    ai_research_queue_timeout_seconds: int = Field(default=300, ge=30, le=3600)
+    ai_research_call_timeout_seconds: int = Field(default=60, ge=1, le=180)
+    ai_research_revision_allowance: int = Field(default=1, ge=0, le=2)
+    ai_research_specialist_concurrency: int = Field(default=2, ge=1, le=4)
+    ai_research_worker_concurrency: int = Field(default=1, ge=1, le=4)
+    ai_research_workspace_active_limit: int = Field(default=2, ge=1, le=20)
+    ai_research_workspace_hourly_limit: int = Field(default=10, ge=1, le=100)
+    historical_research_enabled: bool = False
+    historical_research_max_days: int = Field(default=366, ge=1, le=3660)
+    historical_research_max_symbols: int = Field(default=5, ge=1, le=30)
+    historical_research_batch_size: int = Field(default=5, ge=1, le=50)
+    historical_research_max_observations: int = Field(default=5000, ge=10, le=20000)
+    historical_research_max_active_experiments: int = Field(default=2, ge=1, le=20)
+    historical_research_worker_concurrency: int = Field(default=1, ge=1, le=4)
+    historical_research_max_cohorts: int = Field(default=64, ge=1, le=256)
+    historical_research_case_candidates: int = Field(default=300, ge=10, le=1000)
+    market_research_enabled: bool = False
+    market_research_default_configuration_json: dict[str, object] = Field(default_factory=dict)
     binance_monitoring_enabled: bool = False
+    futures_scanner_enabled: bool = True
+    binance_futures_rest_base_url: str = "https://fapi.binance.com"
+    futures_scanner_policy_json: str = "{}"
+    futures_scanner_request_timeout_seconds: float = Field(default=8, ge=1, le=15)
+    futures_scanner_request_interval_seconds: float = Field(default=0.1, ge=0.1, le=1)
+    futures_scanner_deadline_seconds: int = Field(default=40, ge=10, le=40)
+    futures_scanner_storage_timeout_seconds: int = Field(default=15, ge=1, le=15)
+    futures_scanner_quote_max_age_seconds: int = Field(default=120, ge=60, le=180)
+    futures_scanner_result_ttl_seconds: int = Field(default=60, ge=10, le=120)
     binance_monitoring_batch_size: int = Field(default=60, ge=1, le=400)
     binance_monitoring_rest_interval_seconds: float = Field(default=0.25, ge=0.1, le=60)
     binance_monitoring_retry_seconds: int = Field(default=30, ge=5, le=3600)
@@ -519,6 +584,14 @@ class Settings(BaseSettings):
     seed_default_admin_email: str | None = None
     seed_default_admin_name: str | None = None
 
+    @field_validator("market_research_default_configuration_json")
+    @classmethod
+    def validate_market_research_configuration(cls, value: dict[str, object]) -> dict[str, object]:
+        from app.modules.market_research.configuration import ResearchConfiguration
+
+        ResearchConfiguration.model_validate(value)
+        return value
+
     @field_validator("api_prefix")
     @classmethod
     def validate_api_prefix(cls, value: str) -> str:
@@ -629,6 +702,30 @@ class Settings(BaseSettings):
             raise ValueError(msg)
         return normalized_value
 
+    @field_validator("futures_scanner_policy_json")
+    @classmethod
+    def validate_futures_scanner_policy(cls, value: str) -> str:
+        from app.modules.futures_scanner.schemas import RankingPolicy
+
+        return RankingPolicy.model_validate_json(value).model_dump_json()
+
+    @field_validator("binance_futures_rest_base_url")
+    @classmethod
+    def validate_futures_rest_url(cls, value: str) -> str:
+        parsed = urlsplit(value.strip())
+        if (
+            parsed.scheme != "https"
+            or not parsed.hostname
+            or parsed.username
+            or parsed.password
+            or parsed.path not in {"", "/"}
+            or parsed.query
+            or parsed.fragment
+            or parsed.hostname == "api.binance.com"
+        ):
+            raise ValueError("BINANCE_FUTURES_REST_BASE_URL must be an HTTPS Futures origin")
+        return value.strip().rstrip("/")
+
     @field_validator("binance_public_rest_base_url")
     @classmethod
     def validate_binance_public_rest_base_url(cls, value: str) -> str:
@@ -637,6 +734,13 @@ class Settings(BaseSettings):
             msg = "BINANCE_PUBLIC_REST_BASE_URL must start with http:// or https://"
             raise ValueError(msg)
         return normalized_value
+
+    @field_validator("ai_research_context_selection_json")
+    @classmethod
+    def validate_ai_research_context_selection(cls, value: str) -> str:
+        from app.modules.ai_research.schemas import ContextSelection
+
+        return ContextSelection.model_validate_json(value).model_dump_json()
 
     @field_validator("trade_suggestions_model")
     @classmethod
@@ -1086,9 +1190,15 @@ class Settings(BaseSettings):
     def validate_billing_settings(self) -> Self:
         if self.billing_enabled and self.auth_mode not in {"session", "mixed"}:
             raise ValueError("Billing requires first-party session authentication")
-        if self.billing_enabled and self.auth_public_web_base_url.startswith("http:") and self.app_env in {
-            AppEnvironment.STAGING, AppEnvironment.PRODUCTION,
-        }:
+        if (
+            self.billing_enabled
+            and self.auth_public_web_base_url.startswith("http:")
+            and self.app_env
+            in {
+                AppEnvironment.STAGING,
+                AppEnvironment.PRODUCTION,
+            }
+        ):
             raise ValueError("Billing return URLs require HTTPS outside local development")
         return self
 

@@ -891,6 +891,7 @@ class DailyBriefRepository:
                 JournalEntry.created_at >= period_start,
                 JournalEntry.created_at <= period_end,
                 JournalEntry.status != "archived",
+                JournalEntry.metadata_json["paperLab"].astext.is_distinct_from("true"),
             )
             .order_by(JournalEntry.created_at.desc())
             .limit(limit)

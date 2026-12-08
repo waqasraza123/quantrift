@@ -1,22 +1,68 @@
+from dataclasses import dataclass
 from decimal import Decimal
 
 from app.modules.indicators.ema import calculate_ema_series
 
 
-def calculate_macd(values: list[Decimal]) -> dict[str, object]:
-    ema12_values = calculate_ema_series(values, 12)
-    ema26_values = calculate_ema_series(values, 26)
-    macd_values: list[Decimal] = []
-    for ema12, ema26 in zip(ema12_values, ema26_values, strict=True):
-        if ema12 is not None and ema26 is not None:
-            macd_values.append(ema12 - ema26)
-    if not macd_values:
-        return macd_payload(None, None, None)
-    signal_values = calculate_ema_series(macd_values, 9)
-    macd_value = macd_values[-1]
-    signal_value = latest_non_null(signal_values)
-    histogram = macd_value - signal_value if signal_value is not None else None
-    return macd_payload(macd_value, signal_value, histogram)
+@dataclass(frozen=True)
+class MomentumPoint:
+    line: Decimal | None
+    signal: Decimal | None
+    histogram: Decimal | None
+
+
+def signal_series(values: list[Decimal | None], period: int) -> list[MomentumPoint]:
+    if period < 1:
+        raise ValueError("Signal period must be positive")
+    result: list[MomentumPoint] = []
+    run: list[Decimal] = []
+    signal: Decimal | None = None
+    multiplier = Decimal(2) / Decimal(period + 1)
+    for value in values:
+        if value is None:
+            run.clear()
+            signal = None
+        elif signal is None:
+            run.append(value)
+            if len(run) == period:
+                signal = sum(run, Decimal(0)) / period
+                run.clear()
+        else:
+            signal = (value - signal) * multiplier + signal
+        result.append(
+            MomentumPoint(
+                value, signal, value - signal if value is not None and signal is not None else None
+            )
+        )
+    return result
+
+
+def calculate_macd_series(
+    values: list[Decimal],
+    fast_period: int = 12,
+    slow_period: int = 26,
+    signal_period: int = 9,
+) -> list[MomentumPoint]:
+    if not 0 < fast_period < slow_period or signal_period < 1:
+        raise ValueError("Invalid MACD periods")
+    fast = calculate_ema_series(values, fast_period)
+    slow = calculate_ema_series(values, slow_period)
+    lines = [
+        left - right if left is not None and right is not None else None
+        for left, right in zip(fast, slow, strict=True)
+    ]
+    return signal_series(lines, signal_period)
+
+
+def calculate_macd(
+    values: list[Decimal],
+    fast_period: int = 12,
+    slow_period: int = 26,
+    signal_period: int = 9,
+) -> dict[str, object]:
+    series = calculate_macd_series(values, fast_period, slow_period, signal_period)
+    latest = series[-1] if series else MomentumPoint(None, None, None)
+    return macd_payload(latest.line, latest.signal, latest.histogram)
 
 
 def latest_non_null(values: list[Decimal | None]) -> Decimal | None:

@@ -38,3 +38,13 @@ regime implicitly.
 
 Regime context is diagnostic market background only. It must not mutate signals, strategy profiles,
 pattern candidates, action plans, outcomes, reports, timelines, or quality gate results.
+
+## Phase 2 research regimes
+
+Historical research reuses the existing trend resolver with as-of swing structure and EMA alignment.
+ATR-relative volatility remains a separate dimension, so downtrend and expanding volatility can
+coexist. The resolver's internal agreement score is not exposed as a market probability. Research
+thresholds are versioned in the immutable snapshot configuration; no latest regime/memory artifact is
+silently included in historical replay. See
+[Analysis Run Lifecycle](analysis-run-lifecycle.md#phase-2-deterministic-historical-market-research).
+Existing regime persistence and signal APIs remain unchanged; Phase 2 verification is pending.

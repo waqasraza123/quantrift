@@ -7,6 +7,8 @@ class Permission(StrEnum):
     WORKSPACE_READ = "workspace.read"
     MARKET_DATA_READ = "market_data.read"
     ANALYSIS_READ = "analysis.read"
+    PAPER_LAB_WRITE = "paper_lab.write"
+    RESEARCH_CHAT_WRITE = "research_chat.write"
     SIGNALS_READ = "signals.read"
     OUTCOMES_READ = "outcomes.read"
     REPORTS_READ = "reports.read"
@@ -69,6 +71,8 @@ ROLE_PERMISSIONS: dict[UserRole, frozenset[Permission]] = {
             Permission.SCANS_WRITE,
             Permission.JOURNAL_WRITE,
             Permission.PREFERENCES_WRITE,
+            Permission.RESEARCH_CHAT_WRITE,
+            Permission.PAPER_LAB_WRITE,
         }
     ),
     UserRole.USER: frozenset(
@@ -77,6 +81,8 @@ ROLE_PERMISSIONS: dict[UserRole, frozenset[Permission]] = {
             Permission.SCANS_WRITE,
             Permission.JOURNAL_WRITE,
             Permission.PREFERENCES_WRITE,
+            Permission.RESEARCH_CHAT_WRITE,
+            Permission.PAPER_LAB_WRITE,
         }
     ),
 }

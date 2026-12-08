@@ -47,14 +47,51 @@ class JobQueueSeedResult:
 def default_job_queue_definitions() -> list[DefaultJobQueueDefinition]:
     return [
         DefaultJobQueueDefinition(
-            "billing_reconcile", "Stripe billing reconciliation",
-            "Synchronizes signed Stripe subscription events with workspace access.",
-            "billing", JobQueueJobType.BILLING_RECONCILE, timeout_seconds=60,
+            "paper_simulations",
+            "Historical Paper Lab",
+            "Bounded deterministic virtual accounting and historical replay.",
+            "paper_simulations",
+            JobQueueJobType.PAPER_REPLAY,
+            timeout_seconds=3600,
         ),
         DefaultJobQueueDefinition(
-            "trade_agent_suggest", "AI trade suggestion",
+            "research_copilot",
+            "Conversational research copilot",
+            "Answers explicit historical questions using bounded read-only research tools.",
+            "research_copilot",
+            JobQueueJobType.RESEARCH_CHAT,
+            timeout_seconds=900,
+        ),
+        DefaultJobQueueDefinition(
+            "research_assessments",
+            "AI historical research assessments",
+            "Runs bounded evidence-grounded historical research and independent review.",
+            "research_assessments",
+            JobQueueJobType.RESEARCH_ASSESS,
+            timeout_seconds=900,
+        ),
+        DefaultJobQueueDefinition(
+            "historical_research",
+            "Historical research replay",
+            "Processes bounded deterministic research observations and statistics.",
+            "historical_research",
+            JobQueueJobType.HISTORICAL_RESEARCH,
+            timeout_seconds=300,
+        ),
+        DefaultJobQueueDefinition(
+            "billing_reconcile",
+            "Stripe billing reconciliation",
+            "Synchronizes signed Stripe subscription events with workspace access.",
+            "billing",
+            JobQueueJobType.BILLING_RECONCILE,
+            timeout_seconds=60,
+        ),
+        DefaultJobQueueDefinition(
+            "trade_agent_suggest",
+            "AI trade suggestion",
             "Runs an explicitly requested paper setup through analyst and risk-review agents.",
-            "trade_suggestions", JobQueueJobType.TRADE_AGENT_SUGGEST,
+            "trade_suggestions",
+            JobQueueJobType.TRADE_AGENT_SUGGEST,
             timeout_seconds=180,
         ),
         DefaultJobQueueDefinition(
@@ -367,6 +404,8 @@ class JobQueueService:
     ) -> JobQueueItem:
         job = await self.get_job(job_id)
         if job.status in terminal_statuses():
+            if commit:
+                await self.session.commit()
             return job
         job.status = (
             JobQueueItemStatus.COMPLETED_WITH_WARNINGS.value
@@ -594,6 +633,12 @@ class JobQueueService:
     def ensure_worker_lock(self, job: JobQueueItem, worker_id: str) -> None:
         if job.locked_by != worker_id:
             raise AppError(409, "job_queue_lock_mismatch", "Job is not locked by this worker")
+        if (
+            job.status != JobQueueItemStatus.RUNNING.value
+            or job.locked_until is None
+            or job.locked_until <= utc_now()
+        ):
+            raise AppError(409, "job_queue_lease_expired", "Worker lease is no longer active")
 
     def enriched_payload(self, payload: dict[str, Any]) -> dict[str, Any]:
         engine_execution_id = payload.get("engineExecutionRecordId")

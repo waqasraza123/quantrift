@@ -1,16 +1,27 @@
+from collections.abc import Sequence
 from decimal import Decimal
+from typing import Protocol
 
-from app.modules.candles.models import Candle
+
+class PriceRange(Protocol):
+    @property
+    def high(self) -> Decimal: ...
+
+    @property
+    def low(self) -> Decimal: ...
+
+    @property
+    def close(self) -> Decimal: ...
 
 
-def calculate_atr(candles: list[Candle], period: int = 14) -> Decimal | None:
+def calculate_atr(candles: Sequence[PriceRange], period: int = 14) -> Decimal | None:
     true_ranges = calculate_true_ranges(candles)
     if len(true_ranges) < period:
         return None
     return sum(true_ranges[-period:], Decimal("0")) / Decimal(period)
 
 
-def calculate_true_ranges(candles: list[Candle]) -> list[Decimal]:
+def calculate_true_ranges(candles: Sequence[PriceRange]) -> list[Decimal]:
     true_ranges: list[Decimal] = []
     previous_close: Decimal | None = None
     for candle in candles:

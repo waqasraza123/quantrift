@@ -35,7 +35,10 @@ class BacktestExperimentRepository:
     ) -> list[BacktestExperimentRun]:
         statement: Select[tuple[BacktestExperimentRun]] = (
             select(BacktestExperimentRun)
-            .where(BacktestExperimentRun.workspace_id == workspace_id)
+            .where(
+                BacktestExperimentRun.workspace_id == workspace_id,
+                BacktestExperimentRun.research_identity.is_(None),
+            )
             .order_by(BacktestExperimentRun.created_at.desc())
             .limit(limit)
         )

@@ -11,6 +11,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    UniqueConstraint,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -22,6 +23,9 @@ from app.db.columns import created_at_column, updated_at_column, uuid_primary_ke
 
 
 class BacktestExperimentRunStatus(StrEnum):
+    QUEUED = "queued"
+    RUNNING = "running"
+    CANCELLED = "cancelled"
     PENDING = "pending"
     COMPLETED = "completed"
     COMPLETED_WITH_WARNINGS = "completed_with_warnings"
@@ -40,8 +44,10 @@ class BacktestCohortLabel(StrEnum):
 class BacktestExperimentRun(Base):
     __tablename__ = "backtest_experiment_runs"
     __table_args__ = (
+        UniqueConstraint("id", "workspace_id", name="uq_backtest_run_workspace"),
+        UniqueConstraint("research_identity", name="uq_backtest_research_identity"),
         CheckConstraint(
-            "status in ('pending', 'completed', 'completed_with_warnings', 'failed')",
+            "status in ('pending', 'queued', 'running', 'completed', 'completed_with_warnings', 'failed', 'cancelled')",
             name="backtest_experiment_runs_status_allowed",
         ),
         CheckConstraint(
@@ -66,6 +72,8 @@ class BacktestExperimentRun(Base):
         ForeignKey("workspaces.id", ondelete="CASCADE"),
         nullable=False,
     )
+    research_identity: Mapped[str | None] = mapped_column(String(64))
+    research_state_json: Mapped[dict[str, object] | None] = mapped_column(JSONB)
     name: Mapped[str] = mapped_column(String(160), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(32), nullable=False)

@@ -39,3 +39,14 @@ auto-backfill vectors unless the explicit historical-case API is called.
 Similar cases are descriptive historical context. Public payloads should use terms like observed
 outcomes, historical follow-through, and similar cases. They must not imply broker-accounting results, certainty,
 trade readiness, or financial advice.
+
+## Research snapshot cases
+
+Phase 3 adds bounded deterministic case retrieval over immutable experiment membership, reusing the
+existing weighted-match/overlap helpers. Candidate features contain no future outcomes; returned
+outcomes are separate, and horizons not yet complete at query time are withheld. Comparable cases
+share explicit symbol/source/research configuration and precede the query snapshot. Similarity scores
+are feature-comparison scores, not outcome probabilities or opportunity rankings. Original and future
+charts remain separate and are fingerprint-validated before display. There is no additional case-vector
+table, embedding service, or latest-memory dependency. Full contract and pending acceptance:
+[Backtest Experiments](backtest-experiments.md#phase-3-snapshot-based-historical-experiments).

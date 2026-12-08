@@ -267,3 +267,14 @@ LLM explanations
 news correlation
 pattern tests or golden datasets
 ```
+
+## Phase 2 research observations
+
+Opt-in historical research extends the existing swing predicates with asymmetric confirmation
+windows and typed occurrence/confirmation times. It compares corresponding price-pivot RSI, MACD
+line/histogram, and PPO observations independently; equal-level momentum disagreements are distinct
+from regular divergences. Double structures require intervening recovery; structural breaks separate
+wicks, accepted closes, and returns inside. Provisional/confirmed/invalidated/expired lifecycle,
+competing hypotheses, exact evidence, and future-outcome separation are specified in
+[Analysis Run Lifecycle](analysis-run-lifecycle.md#phase-2-deterministic-historical-market-research).
+These artifacts do not create or reclassify existing signals. Tests are added and unexecuted.

@@ -76,14 +76,15 @@ async def finish_credit(
 
 
 async def require_reservation(
-    session: AsyncSession, settings: Settings, workspace_id: UUID, operation_id: UUID,
+    session: AsyncSession, settings: Settings, workspace_id: UUID, operation_id: UUID, *, allow_consumed: bool = False,
 ) -> None:
     if not settings.billing_enabled:
         return
     async with AsyncSession(bind=session.bind, expire_on_commit=False) as ledger:
         reservation = await ledger.get(BillingUsage, operation_id)
         if reservation is None or reservation.workspace_id != workspace_id or (
-            reservation.status != "reserved" or reservation.reserved_until <= utc_now()
+            not (allow_consumed and reservation.status == "consumed")
+            and (reservation.status != "reserved" or reservation.reserved_until <= utc_now())
         ):
             raise AppError(402, "ai_reservation_required", "A valid AI credit reservation is required.")
         access = await entitlement(ledger, workspace_id, settings)
@@ -136,3 +137,17 @@ async def release_uncommitted_credits(session: AsyncSession) -> None:
             BillingUsage.operation_id.in_(reserved), BillingUsage.status == "reserved",
         ).values(status="released"))
         await ledger.commit()
+
+
+async def consume_reservation_in_transaction(
+    session: AsyncSession, settings: Settings, workspace_id: UUID, operation_id: UUID,
+) -> None:
+    if not settings.billing_enabled:
+        return
+    reservation = await session.scalar(select(BillingUsage).where(
+        BillingUsage.operation_id == operation_id,
+        BillingUsage.workspace_id == workspace_id,
+    ).with_for_update())
+    if reservation is None or reservation.status != "reserved" or reservation.reserved_until <= utc_now():
+        raise AppError(402, "ai_reservation_required", "An unexpired AI credit reservation is required.")
+    reservation.status = "consumed"

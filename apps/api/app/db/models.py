@@ -1,5 +1,23 @@
+from app.modules.paper_lab.models import (
+    VirtualPortfolio,
+    PaperSimulationRun,
+    PaperCandleReference,
+    HypotheticalDecision,
+    SimulatedTransaction,
+    VirtualLedgerEntry,
+    HistoricalValuation,
+    PaperDecisionReview,
+    PaperCommand,
+)
 from app.db.base import Base
-from app.modules.billing.models import BillingAccount, BillingCheckout, BillingEvent, BillingRollout, BillingUsage
+from app.modules.futures_scanner.models import FuturesScanRun
+from app.modules.billing.models import (
+    BillingAccount,
+    BillingCheckout,
+    BillingEvent,
+    BillingRollout,
+    BillingUsage,
+)
 from app.modules.memberships.models import WorkspaceMembership, WorkspaceInvitation
 from app.modules.action_plans.models import (
     ReasoningActionItem,
@@ -11,6 +29,21 @@ from app.modules.ai_intelligence.models import (
     AiIntelligenceClaim,
     AiIntelligenceInsight,
     AiIntelligenceRun,
+)
+from app.modules.research_copilot.models import (
+    ResearchConversation,
+    ResearchConversationContext,
+    ResearchConversationMessage,
+    ResearchConversationCall,
+    ResearchConversationEvent,
+    ResearchConversationPreference,
+    ResearchConversationSummary,
+    ResearchToolExecution,
+)
+from app.modules.ai_research.models import (
+    ResearchAssessment,
+    ResearchAssessmentCall,
+    ResearchAssessmentRequest,
 )
 from app.modules.analysis.models import AnalysisAuditLog, AnalysisRun
 from app.modules.artifact_graph.models import (
@@ -32,6 +65,10 @@ from app.modules.backfill_plans.models import IntelligenceBackfillItem, Intellig
 from app.modules.backtest_experiments.models import (
     BacktestExperimentCohort,
     BacktestExperimentRun,
+)
+from app.modules.backtest_experiments.research.models import (
+    ResearchExperimentObservation,
+    ResearchExperimentOutcomeReference,
 )
 from app.modules.candle_gap_recovery.models import (
     CandleGapRecoveryItem,
@@ -113,6 +150,7 @@ from app.modules.llm_explanations.models import LlmExplanation
 from app.modules.market_memory.models import RollingMarketStateSnapshot
 from app.modules.market_regimes.models import MarketRegimeContext
 from app.modules.market_monitoring.models import MarketMonitoringConfig
+from app.modules.market_research.models import MarketResearchOutcome, MarketResearchSnapshot
 from app.modules.market_scans.models import (
     MarketWatchlist,
     MarketWatchlistItem,
@@ -225,9 +263,39 @@ from app.modules.workspaces.models import Workspace
 metadata = Base.metadata
 
 __all__ = [
+    "FuturesScanRun",
+    "VirtualPortfolio",
+    "PaperSimulationRun",
+    "PaperCandleReference",
+    "HypotheticalDecision",
+    "SimulatedTransaction",
+    "VirtualLedgerEntry",
+    "HistoricalValuation",
+    "PaperDecisionReview",
+    "PaperCommand",
+    "ResearchConversation",
+    "ResearchConversationContext",
+    "ResearchConversationMessage",
+    "ResearchConversationCall",
+    "ResearchConversationEvent",
+    "ResearchConversationPreference",
+    "ResearchConversationSummary",
+    "ResearchToolExecution",
+    "ResearchAssessment",
+    "ResearchAssessmentCall",
+    "ResearchAssessmentRequest",
+    "ResearchExperimentObservation",
+    "ResearchExperimentOutcomeReference",
+    "MarketResearchOutcome",
+    "MarketResearchSnapshot",
     "MarketMonitoringConfig",
-    "BillingAccount", "BillingCheckout", "BillingEvent", "BillingRollout", "BillingUsage",
-    "WorkspaceMembership", "WorkspaceInvitation",
+    "BillingAccount",
+    "BillingCheckout",
+    "BillingEvent",
+    "BillingRollout",
+    "BillingUsage",
+    "WorkspaceMembership",
+    "WorkspaceInvitation",
     "AdvancedFeatureSnapshot",
     "AiIntelligenceClaim",
     "AiIntelligenceInsight",

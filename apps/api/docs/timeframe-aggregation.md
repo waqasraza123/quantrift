@@ -154,3 +154,13 @@ Provider polling may create final base candles that later become aggregation inp
 governance, scenario ensembles, and backtest experiments may read multi-timeframe context in future
 reporting or readiness flows, but this module does not mutate strategy profiles, signals, outcomes,
 reasoning runs, or scheduled scan configuration.
+
+## Phase 2 as-of research alignment
+
+Historical market research reads native final candles from an explicit single source for both
+configured frames. It does not implicitly merge derived and provider sources or aggregate unfinished
+hours. A candle is eligible only when its open timestamp plus duration is at/before observation time:
+at 10:35 UTC, the 10:00 hourly candle remains ineligible. Source, quality, bounded replay, and evidence
+contracts are documented in
+[Analysis Run Lifecycle](analysis-run-lifecycle.md#phase-2-deterministic-historical-market-research).
+Existing aggregation and single-timeframe context APIs remain unchanged.

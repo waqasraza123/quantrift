@@ -26,5 +26,33 @@ services:
       - web-node-modules:/app/node_modules
     command: ["npm", "run", "dev", "--", "--hostname", "0.0.0.0"]
 
+  historical-research-worker:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile.dev
+    volumes:
+      - ./apps/api:/app
+
+  ai-research-worker:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile.dev
+    volumes:
+      - ./apps/api:/app
+
+  research-copilot-worker:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile.dev
+    volumes:
+      - ./apps/api:/app
+
+  paper-lab-worker:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile.dev
+    volumes:
+      - ./apps/api:/app
+
 volumes:
   web-node-modules:

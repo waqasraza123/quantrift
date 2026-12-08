@@ -203,6 +203,7 @@ class DailyRoutineRepository:
         entries_statement = select(func.count(JournalEntry.id)).where(
             JournalEntry.workspace_id == workspace_id,
             JournalEntry.status != "archived",
+            JournalEntry.metadata_json["paperLab"].astext.is_distinct_from("true"),
         )
         reviews_statement = select(func.count(JournalEntryReview.id)).where(
             JournalEntryReview.workspace_id == workspace_id

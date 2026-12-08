@@ -5,6 +5,8 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import database_session
+from app.modules.auth.dependencies import get_current_identity
+from app.modules.auth.identity import IdentityContext
 from app.modules.permissions.dependencies import require_permission
 from app.modules.permissions.registry import Permission
 from app.modules.trading_journal.models import JournalDecisionType, JournalEntryStatus
@@ -24,8 +26,13 @@ router = APIRouter(prefix="/journal-entries", tags=["journal-entries"])
 
 def get_trading_journal_service(
     session: Annotated[AsyncSession, Depends(database_session)],
+    identity: Annotated[IdentityContext, Depends(get_current_identity)],
 ) -> TradingJournalService:
-    return TradingJournalService(session)
+    return TradingJournalService(
+        session,
+        actor_user_id=identity.user.id if identity.user else None,
+        actor_workspace_id=identity.workspace_id,
+    )
 
 
 @router.post(

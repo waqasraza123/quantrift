@@ -36,6 +36,7 @@ from app.modules.workspaces.models import Workspace
 
 TEST_DATABASE_SKIP_REASON = "DB integration tests require TEST_DATABASE_URL"
 APP_TABLES = (
+    "futures_scan_runs",
     "billing_usage",
     "billing_events",
     "billing_checkouts",

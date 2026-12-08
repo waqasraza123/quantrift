@@ -224,3 +224,51 @@ async def test_seed_default_definitions_is_idempotent() -> None:
 
     assert first.seeded_count == len(JobQueueJobType)
     assert second.updated_count == len(JobQueueJobType)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("operation", ["start", "heartbeat"])
+@pytest.mark.parametrize("state", ["expired", "missing_lease", "cancelled"])
+async def test_inactive_lease_cannot_be_restarted_or_renewed(operation: str, state: str) -> None:
+    from app.core.errors import AppError
+
+    service, _ = make_service()
+    await service.enqueue_job(
+        JobQueueJobCreate(job_type=JobQueueJobType.READ_MODEL_REBUILD, payload_json={})
+    )
+    leased = (await service.claim_jobs("read_models", "worker-1", limit=1))[0]
+    if state == "expired":
+        leased.locked_until = utc_now() - timedelta(seconds=1)
+    elif state == "missing_lease":
+        leased.locked_until = None
+    else:
+        leased.status = JobQueueItemStatus.CANCELLED.value
+    previous_lease = leased.locked_until
+    with pytest.raises(AppError) as error:
+        if operation == "start":
+            await service.start_job(leased.id, "worker-1")
+        else:
+            await service.heartbeat(leased.id, "worker-1")
+    assert error.value.code == "job_queue_lease_expired"
+    assert leased.locked_until == previous_lease
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("commit", [True, False])
+async def test_terminal_job_acknowledgement_honors_pending_transaction_commit(
+    monkeypatch: pytest.MonkeyPatch, commit: bool,
+) -> None:
+    from unittest.mock import AsyncMock
+
+    service, _ = make_service()
+    job = await service.enqueue_job(
+        JobQueueJobCreate(job_type=JobQueueJobType.READ_MODEL_REBUILD, payload_json={})
+    )
+    job.status = JobQueueItemStatus.DEAD_LETTER.value
+    job.error_code = "original_failure"
+    committing = AsyncMock()
+    monkeypatch.setattr(service.session, "commit", committing)
+    result = await service.complete_job(job.id, {"unexpected": "success"}, commit=commit)
+    assert result.status == JobQueueItemStatus.DEAD_LETTER.value
+    assert result.error_code == "original_failure"
+    assert committing.await_count == int(commit)

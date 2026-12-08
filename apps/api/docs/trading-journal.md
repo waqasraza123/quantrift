@@ -172,3 +172,24 @@ A future UI can use this API to let operators:
 
 The UI should preserve the same safe language: journal entry, user decision note, later observed
 behavior, reflection, lesson, and outcome comparison.
+
+## Historical Paper Lab integration
+
+Phase 6 reuses `journal_entries` and `journal_entry_reviews`; it does not reinterpret observational
+paper plans as transactions. Recording a manual simulation decision creates a new original note
+with `paperLab=true`, `simulated=true` and portfolio/run/decision/research references. Linking a
+prior journal entry preserves that entry and records the link; it does not freeze or rewrite it.
+The newly created original is immutable once linked. Completed-run reflection creates a separate
+review and preserves the original historical reasoning. User review labels remain assertions,
+not automatic evidence that a hypothesis was correct or a transaction was sound.
+
+Paper Lab originals and reviews are private to the actual owning user in the authorized workspace,
+including team-workspace membership. Legacy journal reads enforce that ownership, while shared
+brief/routine aggregates exclude these notes. Existing workspace journal behavior remains unchanged
+for other entries. Database triggers protect linked originals and saved reflections from updates or
+deletes. Corrections require new auditable decisions/reviews rather than retrospective note edits.
+
+See [Historical Paper Lab](backtest-experiments.md#phase-6-historical-paper-lab) for accounting,
+research cutoffs, APIs, worker operations and deferred migration/privacy verification. These
+protections have been implemented in source but have not been integration tested.
+

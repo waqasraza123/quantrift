@@ -8,6 +8,8 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api/client";
+import { researchDrawings } from "@/lib/market-research/chart";
+import type { ResearchSnapshot } from "@/lib/market-research/types";
 import { listDataSources } from "@/lib/api/dataSources";
 import { listWatchlists, listWatchlistItems } from "@/lib/api/watchlists";
 import { getSignal, getAnalysisRunSignal } from "@/lib/api/signals";
@@ -70,6 +72,10 @@ export function useTerminalWorkspace({
   >(null);
   const [tool, setTool] = useState<DrawingTool>("cursor");
   const [bottomTab, setBottomTab] = useState("Overview");
+  const [paperLabRunId, setPaperLabRunId] = useState<string | null>(null);
+  const [copilotConversationId, setCopilotConversationId] = useState<
+    string | null
+  >(null);
   const [marketTab, setMarketTab] = useState("All markets");
   const [watchlistId, setWatchlistId] = useState("");
   const [marketLimit, setMarketLimit] = useState(60);
@@ -77,6 +83,15 @@ export function useTerminalWorkspace({
     null,
   );
   const [notice, setNotice] = useState(initialError || "");
+  const [researchSnapshot, setResearchSnapshot] =
+    useState<ResearchSnapshot | null>(null);
+  const [researchFocus, setResearchFocus] = useState<{
+    snapshotId: string;
+    timestamp: string;
+    timeframe: string;
+  } | null>(null);
+  const [researchOverlaysEnabled, setResearchOverlaysEnabled] = useState(false);
+  const researchPreviousEnd = useRef<string | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [notes, setNotes] = useState<ResearchNote[]>([]);
@@ -241,6 +256,27 @@ export function useTerminalWorkspace({
     timeframe,
     symbols,
   ]);
+  const researchScope = `${workspace?.id}:${selectedSymbol?.id}:${source?.id}`;
+  useEffect(() => {
+    setResearchSnapshot(null);
+    setResearchFocus(null);
+    setResearchOverlaysEnabled(false);
+    researchPreviousEnd.current = null;
+  }, [researchScope]);
+  const scopedResearch =
+    researchSnapshot &&
+    researchSnapshot.snapshot.workspace_id === workspace?.id &&
+    researchSnapshot.snapshot.symbol_id === selectedSymbol?.id &&
+    researchSnapshot.snapshot.source_id === source?.id
+      ? researchSnapshot
+      : null;
+  const researchLines = useMemo(
+    () =>
+      researchOverlaysEnabled
+        ? researchDrawings(scopedResearch, timeframe)
+        : [],
+    [scopedResearch, researchOverlaysEnabled, timeframe],
+  );
   const contextKey = `${selectedSymbol?.id}:${source?.id || "default"}:${timeframe}`;
   const drawings = preferences.drawings[contextKey] || emptyDrawings;
   useEffect(() => {
@@ -262,7 +298,7 @@ export function useTerminalWorkspace({
   const enabled = !!(
     context.workspaceId &&
     context.symbolId &&
-    context.sourceId
+    context.sourceId && bottomTab !== "Paper Lab"
   );
   const recent = useQuery({
     queryKey: ["terminal-recent", context, params.get("endTime")],
@@ -320,7 +356,7 @@ export function useTerminalWorkspace({
   const latest = candles.at(-1);
   const runs = useQuery({
     queryKey: ["terminal-runs", context],
-    enabled: !!workspace && !!selectedSymbol,
+    enabled: bottomTab !== "Paper Lab" && !!workspace && !!selectedSymbol,
     queryFn: async () =>
       unwrap(
         await apiGet<AnalysisRun[]>("/analysis-runs", {
@@ -344,7 +380,7 @@ export function useTerminalWorkspace({
   const signalId = params.get("signalId");
   const signalQuery = useQuery({
     queryKey: ["terminal-signal", context, signalId, selectedRun?.id],
-    enabled: !!signalId || !!selectedRun,
+    enabled: bottomTab !== "Paper Lab" && (!!signalId || !!selectedRun),
     queryFn: async () => {
       const result = unwrap(
         await (signalId
@@ -360,7 +396,7 @@ export function useTerminalWorkspace({
       return result;
     },
   });
-  const classification = signalQuery.data || null;
+  const classification = bottomTab === "Paper Lab" ? null : signalQuery.data || null;
   const evidence = useQuery({
     queryKey: ["terminal-evidence", context, classification?.signal.id],
     enabled: !!classification,
@@ -537,7 +573,7 @@ export function useTerminalWorkspace({
   );
   const onInspect = useCallback((id: string) => {
     setSelectedDrawing(id);
-    setBottomTab("Evidence");
+    setBottomTab(id.startsWith("research:") ? "Intelligence" : "Evidence");
     setPreferences((previous) => ({ ...previous, bottomOpen: true }));
   }, []);
   const error = recent.error || sourceQuery.error;
@@ -558,6 +594,18 @@ export function useTerminalWorkspace({
   const tools = Object.keys(toolNames) as DrawingTool[];
 
   return {
+    paperLabRunId,
+    setPaperLabRunId,
+    copilotConversationId,
+    setCopilotConversationId,
+    researchSnapshot: scopedResearch,
+    researchFocus,
+    setResearchFocus,
+    researchPreviousEnd,
+    setResearchSnapshot,
+    researchOverlaysEnabled,
+    setResearchOverlaysEnabled,
+    researchLines,
     workspace,
     selectedSymbol,
     timeframe,

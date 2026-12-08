@@ -65,7 +65,11 @@ cd apps/api
 TEST_DATABASE_URL=postgresql://user:password@localhost:5432/trading_test .venv/bin/pytest -m integration
 ```
 
-Do not point `TEST_DATABASE_URL` at production data.
+Do not point `TEST_DATABASE_URL` at production data. Use an independently created local database
+with a separate `test` name component. Shared safety guards reject remote hosts and connection-target
+query overrides. Root pytest setup ignores implicit operator `.env` files, selects test-mode runtime/
+direct URLs, and blocks external socket connections; provider tests must use mocked transports.
+The Phase 7 additions remain unverified until the owner runs them.
 
 ## Local Web Without Docker
 
@@ -109,3 +113,17 @@ backend settings explicitly enable those behaviors.
 - The production API image installs runtime dependencies only, without `.[dev]`.
 - The production web image uses Next.js standalone output.
 - `.env.example` files are templates only and must not contain secrets.
+
+
+## Phase 7 owner-run acceptance
+
+Testing and builds are reserved for the owner under the latest instruction. No application test,
+migration, lint/type check or build was executed during this pass. Source hardening and regression
+additions are not demonstrated fixes. Use Python 3.12 and Node 22 to match the current images/CI,
+refresh declared API dependencies including `tzdata`, and install Go for worker verification.
+
+[The authoritative release runbook](deployment.md#phase-7-release-runbook-and-readiness-record)
+records the initial dirty-tree baseline, observed tooling blockers, source patch references, exact
+pending commands, per-component verification matrix, local startup and staging/rollback gates.
+No production services, database migrations, paid model calls, deployment, commit or push are
+authorized by those examples. All new feature flags remain opt-in.

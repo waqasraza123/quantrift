@@ -1857,3 +1857,193 @@
     transition: none !important;
   }
 }
+
+.qt-intelligence {
+  max-width: 1280px;
+  padding-bottom: 24px;
+}
+.qt-intelligence-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-block: 14px;
+}
+.qt-intelligence label {
+  display: grid;
+  gap: 5px;
+  margin-block: 8px;
+}
+.qt-intelligence input,
+.qt-intelligence select,
+.qt-intelligence textarea,
+.qt-intelligence button {
+  background: var(--qt-raised);
+  border: 1px solid var(--qt-border);
+  border-radius: 4px;
+  padding: 7px;
+}
+.qt-intelligence input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+}
+.qt-intelligence textarea {
+  width: 100%;
+  font-family: monospace;
+}
+.qt-intelligence-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(350px, 100%), 1fr));
+  gap: 22px;
+}
+.qt-intelligence article,
+.qt-intelligence details,
+.qt-intelligence section {
+  margin-block: 12px;
+}
+.qt-intelligence article {
+  border-top: 1px solid var(--qt-border);
+  padding-top: 9px;
+}
+.qt-intelligence pre {
+  max-height: 22rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 10px;
+  background: var(--qt-bg);
+}
+.qt-intelligence dt {
+  color: var(--qt-muted);
+  margin-top: 10px;
+}
+.qt-intelligence dd {
+  margin: 2px 0;
+}
+
+.qt-intelligence .qt-research-result {
+  border: 1px solid var(--qt-border);
+  padding: 12px;
+  margin-block: 12px;
+}
+.qt-intelligence .qt-research-case-chart {
+  display: flex;
+  flex-direction: column;
+  height: 320px;
+  min-height: 220px;
+  position: relative;
+  border: 1px solid var(--qt-border);
+}
+.qt-intelligence progress {
+  width: 100%;
+  accent-color: var(--qt-accent);
+}
+.qt-intelligence select[multiple] {
+  min-height: 100px;
+}
+
+.qt-ai-research {
+  border-top: 1px solid var(--qt-border);
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  overflow-wrap: anywhere;
+}
+.qt-ai-research article {
+  margin-block: 0.75rem;
+}
+.qt-ai-research pre {
+  max-height: 28rem;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+.qt-ai-research a {
+  text-decoration: underline;
+  margin-inline-end: 0.4rem;
+}
+.qt-ai-research :target {
+  outline: 2px solid currentColor;
+  outline-offset: 0.3rem;
+}
+
+.qt-copilot {
+  padding: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.qt-copilot label {
+  display: block;
+  margin-block: 0.5rem;
+}
+.qt-copilot select,
+.qt-copilot input,
+.qt-copilot textarea {
+  color: var(--qt-text);
+  background: var(--qt-raised);
+  border: 1px solid var(--qt-border);
+  border-radius: 4px;
+  padding: 0.4rem;
+  max-width: 100%;
+}
+.qt-copilot textarea {
+  width: 100%;
+}
+.qt-copilot button {
+  color: var(--qt-text);
+  background: var(--qt-raised);
+  border: 1px solid var(--qt-border);
+  border-radius: 4px;
+  padding: 0.35rem 0.6rem;
+  margin: 0.2rem;
+  cursor: pointer;
+}
+.qt-copilot button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.qt-copilot-messages {
+  display: grid;
+  gap: 0.75rem;
+  margin-block: 1rem;
+}
+.qt-copilot-message {
+  padding: 0.75rem;
+  border: 1px solid var(--qt-border);
+  border-radius: 6px;
+  background: var(--qt-panel);
+}
+.qt-copilot-user {
+  border-inline-start: 3px solid var(--qt-accent);
+}
+.qt-copilot-message header {
+  color: var(--qt-muted);
+}
+.qt-copilot pre {
+  max-height: 25rem;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+.qt-copilot table {
+  border-collapse: collapse;
+  width: 100%;
+  margin-block: 0.5rem;
+}
+.qt-copilot th,
+.qt-copilot td {
+  border: 1px solid var(--qt-border);
+  padding: 0.4rem;
+  text-align: start;
+  vertical-align: top;
+}
+.qt-copilot-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.qt-paper-lab-terminal { display: block; overflow-y: auto; height: 100vh; }
+.qt-paper-lab { max-width: 1440px; margin: auto; padding: 24px; display: grid; gap: 16px; }
+.qt-paper-lab label { display: inline-flex; flex-direction: column; gap: 6px; margin: 8px 12px 8px 0; }
+.qt-paper-lab section, .qt-paper-lab fieldset, .qt-paper-lab details { min-width: 0; padding: 14px; border: 1px solid var(--qt-border, #333); border-radius: 8px; }
+.qt-paper-lab table { width: 100%; text-align: left; border-spacing: 8px; display: block; overflow-x: auto; }
+.qt-paper-lab dl { display: flex; flex-wrap: wrap; gap: 18px; }
+.qt-paper-lab pre { max-height: 400px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.qt-paper-lab textarea { min-width: 240px; min-height: 80px; }

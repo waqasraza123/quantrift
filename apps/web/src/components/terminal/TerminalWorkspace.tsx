@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { PaperLabPanel } from "./PaperLabPanel";
 import { useSearchParams } from "next/navigation";
 import { useState, type CSSProperties } from "react";
 import {
@@ -16,6 +17,7 @@ import { switchWorkspace } from "@/lib/api/billing";
 import { getPublicEnv } from "@/config/env";
 import type { SymbolRead, Workspace } from "@/lib/api/types";
 import { TerminalApiError } from "@/lib/terminal/api";
+import { timeframeToMilliseconds } from "@/lib/charts/candles";
 import {
   timeframes,
   toolNames,
@@ -181,6 +183,12 @@ function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
     fresh,
     tools,
   } = state;
+  if (state.bottomTab === "Paper Lab")
+    return (
+      <div ref={root} className="qt-terminal qt-paper-lab-terminal">
+        <PaperLabPanel state={state} />
+      </div>
+    );
   return (
     <div
       ref={root}
@@ -385,6 +393,15 @@ function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
           </button>
         </div>
       )}
+      {state.researchSnapshot && state.researchOverlaysEnabled && (
+        <div className="qt-banner" role="status">
+          Historical research cutoff:{" "}
+          {new Date(
+            state.researchSnapshot.snapshot.observation_at,
+          ).toISOString()}
+          . Pivot links describe observations, not order instructions.
+        </div>
+      )}
       <main className="qt-main">
         <aside className="qt-drawing-toolbar" aria-label="Drawing tools">
           {tools.map((item) => (
@@ -538,10 +555,29 @@ function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
                 indicators={preferences.indicators}
                 drawings={drawings}
                 tool={tool}
-                zones={zones}
+                zones={
+                  state.researchSnapshot && state.researchOverlaysEnabled
+                    ? []
+                    : zones
+                }
+                researchDrawings={state.researchLines}
+                researchSnapshotId={state.researchSnapshot?.id}
+                researchFocus={state.researchFocus}
+                researchCutoff={
+                  state.researchOverlaysEnabled
+                    ? state.researchSnapshot?.snapshot.observation_at
+                    : undefined
+                }
+                candleDurationMs={
+                  timeframeToMilliseconds(timeframe) || undefined
+                }
                 sampleData={source?.provider === "quantrift_sample"}
                 precision={Math.min(10, selectedSymbol?.price_precision ?? 2)}
-                signalTime={evidence.data?.analysisRun?.end_time || undefined}
+                signalTime={
+                  state.researchSnapshot && state.researchOverlaysEnabled
+                    ? undefined
+                    : evidence.data?.analysisRun?.end_time || undefined
+                }
                 onDraw={(drawing) => {
                   if (drawings.length >= 100) {
                     setNotice("This chart has reached its 100 drawing limit.");

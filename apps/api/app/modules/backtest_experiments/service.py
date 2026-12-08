@@ -80,7 +80,7 @@ class BacktestExperimentService:
 
     async def get_experiment_run(self, run_id: UUID) -> BacktestExperimentRun:
         run = await self.repository.get_run(run_id)
-        if run is None:
+        if run is None or run.research_identity is not None:
             raise AppError(
                 404,
                 "backtest_experiment_run_not_found",

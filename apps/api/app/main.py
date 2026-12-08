@@ -14,12 +14,16 @@ from app.core.rate_limit import create_rate_limiter
 from app.modules.action_plans.routes import router as action_plans_router
 from app.modules.advanced_features.routes import router as advanced_features_router
 from app.modules.ai_intelligence.routes import router as ai_intelligence_router
+from app.modules.ai_research.routes import router as ai_research_router
+from app.modules.paper_lab.routes import router as paper_lab_router
+from app.modules.research_copilot.routes import router as research_copilot_router
 from app.modules.analysis.routes import router as analysis_router
 from app.modules.artifact_graph.routes import router as artifact_graph_router
 from app.modules.audit_timeline.routes import router as audit_timeline_router
 from app.modules.auth.email import create_verification_email_provider
 from app.modules.auth.routes import router as auth_router
 from app.modules.backfill_plans.routes import router as backfill_plans_router
+from app.modules.backtest_experiments.research.routes import router as historical_research_router
 from app.modules.backtest_experiments.routes import router as backtest_experiments_router
 from app.modules.billing.routes import router as billing_router
 from app.modules.candle_gap_recovery.routes import router as candle_gap_recovery_router
@@ -50,6 +54,8 @@ from app.modules.equity_research.routes import router as equity_research_router
 from app.modules.event_studies.routes import router as event_studies_router
 from app.modules.explanation_comparison.routes import router as explanation_comparison_router
 from app.modules.explanations.routes import router as explanations_router
+from app.modules.futures_scanner.routes import router as futures_scanner_router
+from app.modules.futures_scanner.service import FuturesScanner
 from app.modules.imports.routes import router as imports_router
 from app.modules.intelligence_catalog.routes import router as intelligence_catalog_router
 from app.modules.intelligence_datasets.routes import router as intelligence_datasets_router
@@ -62,6 +68,7 @@ from app.modules.llm_explanations.routes import router as llm_explanations_route
 from app.modules.market_memory.routes import router as market_memory_router
 from app.modules.market_regimes.routes import router as market_regimes_router
 from app.modules.market_monitoring.routes import router as market_monitoring_router
+from app.modules.market_research.routes import router as market_research_router
 from app.modules.market_scans.routes import router as market_scans_router
 from app.modules.market_sessions.routes import router as market_sessions_router
 from app.modules.memberships.routes import router as memberships_router
@@ -152,6 +159,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = resolved_settings
     app.state.logger = logging.getLogger(resolved_settings.service_name)
     app.state.rate_limiter = create_rate_limiter(resolved_settings)
+    app.state.futures_scanner = FuturesScanner(resolved_settings)
     app.state.chart_setup_semaphore = asyncio.Semaphore(
         resolved_settings.chart_setup_max_concurrency
     )
@@ -179,6 +187,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         workspaces_router,
         starter_content_router,
         market_monitoring_router,
+        futures_scanner_router,
+        market_research_router,
+        historical_research_router,
+        ai_research_router,
+        research_copilot_router,
+        paper_lab_router,
         workspace_overview_router,
         workspace_actions_router,
         onboarding_router,

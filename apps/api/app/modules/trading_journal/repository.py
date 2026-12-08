@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import Select, select
+from sqlalchemy import Select, select, or_, false
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.outcomes.models import SignalOutcome
@@ -34,9 +34,14 @@ class TradingJournalRepository:
         status: str | None = None,
         limit: int = 100,
         offset: int = 0,
+        paper_owner_id: UUID | None = None,
     ) -> list[JournalEntry]:
         statement: Select[tuple[JournalEntry]] = select(JournalEntry).where(
-            JournalEntry.workspace_id == workspace_id
+            JournalEntry.workspace_id == workspace_id,
+            or_(
+                JournalEntry.metadata_json["paperLab"].astext.is_distinct_from("true"),
+                JournalEntry.user_id == paper_owner_id if paper_owner_id else false(),
+            ),
         )
         if user_id is not None:
             statement = statement.where(JournalEntry.user_id == user_id)
