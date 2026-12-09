@@ -2,6 +2,11 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { IndicatorStudioDialog } from "./IndicatorStudioDialog";
+import { NativeObservationToolbar } from "./NativeObservationToolbar";
+import { NativeIntelligenceDashboard } from "./NativeIntelligenceDashboard";
+import { NativeIndicatorLegend } from "./NativeIndicatorLegend";
+import { NativeDrawingInspector } from "./NativeDrawingInspector";
 import { PaperLabPanel } from "./PaperLabPanel";
 import { useSearchParams } from "next/navigation";
 import { useState, type CSSProperties } from "react";
@@ -16,6 +21,7 @@ import { BrandMark } from "@/components/brand/BrandMark";
 import { switchWorkspace } from "@/lib/api/billing";
 import { getPublicEnv } from "@/config/env";
 import type { SymbolRead, Workspace } from "@/lib/api/types";
+import { changesHistoricalContext } from "@/lib/research-scanner/identity";
 import { TerminalApiError } from "@/lib/terminal/api";
 import { timeframeToMilliseconds } from "@/lib/charts/candles";
 import {
@@ -33,7 +39,10 @@ import { AnalysisPanel } from "./AnalysisPanel";
 import { WorkspaceDialogs } from "./WorkspaceDialogs";
 
 const Chart = dynamic(
-  () => import("./TerminalChart").then((module) => module.TerminalChart),
+  () =>
+    import("./ResearchTerminalChart").then(
+      (module) => module.ResearchTerminalChart,
+    ),
   {
     ssr: false,
     loading: () => (
@@ -95,12 +104,16 @@ export function TerminalWorkspace(props: Props) {
 function Workspace({ workspaces, symbols, userId, initialError }: Props) {
   const params = useSearchParams();
   const workspace =
-    workspaces.find((item) => item.id === params.get("workspaceId")) ||
-    workspaces[0];
+    params.get("nativeObservation") && params.get("workspaceId")
+      ? workspaces.find((item) => item.id === params.get("workspaceId"))
+      : workspaces.find((item) => item.id === params.get("workspaceId")) ||
+        workspaces[0];
   const selectedSymbol =
-    symbols.find((item) => item.id === params.get("symbolId")) ||
-    symbols.find((item) => item.market_type === "crypto") ||
-    symbols[0];
+    params.get("nativeObservation") && params.get("symbolId")
+      ? symbols.find((item) => item.id === params.get("symbolId"))
+      : symbols.find((item) => item.id === params.get("symbolId")) ||
+        symbols.find((item) => item.market_type === "crypto") ||
+        symbols[0];
   const timeframe = (timeframes.find(
     (item) => item === params.get("timeframe"),
   ) || "1h") as Timeframe;
@@ -118,6 +131,15 @@ function Workspace({ workspaces, symbols, userId, initialError }: Props) {
         initialError={initialError}
         navigate={(changes) => {
           const next = new URLSearchParams(params.toString());
+          if (changesHistoricalContext(next, changes)) {
+            for (const name of [
+              "researchDiscovery",
+              "researchSnapshotId",
+              "researchAction",
+              "researchExperimentId",
+            ])
+              next.delete(name);
+          }
           Object.entries(changes).forEach(([key, value]) => {
             if (value) next.set(key, value);
             else next.delete(key);
@@ -132,6 +154,9 @@ function Workspace({ workspaces, symbols, userId, initialError }: Props) {
 function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
   const state = useTerminalWorkspace(props);
   const {
+    nativeStudio,
+    nativeActive,
+    nativeDrawings,
     workspace,
     selectedSymbol,
     timeframe,
@@ -185,7 +210,11 @@ function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
   } = state;
   if (state.bottomTab === "Paper Lab")
     return (
-      <div ref={root} className="qt-terminal qt-paper-lab-terminal">
+      <div
+        ref={root}
+        className="qt-terminal qt-paper-lab-terminal"
+        data-terminal-theme={preferences.theme}
+      >
         <PaperLabPanel state={state} />
       </div>
     );
@@ -212,6 +241,11 @@ function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
         <nav aria-label="Terminal navigation" className="qt-main-nav">
           <Link className="is-active" href="/terminal">
             Terminal
+          </Link>
+          <Link
+            href={`/terminal/research-scanner?workspaceId=${workspace?.id || ""}`}
+          >
+            Research discovery
           </Link>
           <Link href={`/scanner?workspaceId=${workspace?.id || ""}`}>
             Scanner
@@ -312,12 +346,16 @@ function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
           className="qt-chart-type"
           aria-label="Chart type"
           value={preferences.chartType}
-          onChange={(event) =>
-            update({
-              chartType: event.target
-                .value as WorkspacePreferences["chartType"],
-            })
-          }
+          onChange={(event) => {
+            const chartType = event.target
+              .value as WorkspacePreferences["chartType"];
+            update({ chartType });
+            if (nativeActive)
+              nativeStudio.modify((current) => ({
+                ...current,
+                chart_type: chartType,
+              }));
+          }}
         >
           <option value="candles">Candles</option>
           <option value="bars">OHLC bars</option>
@@ -326,11 +364,30 @@ function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
         </select>
         <button
           className="qt-toolbar-button"
-          onClick={() => setDialog("settings")}
+          onClick={() =>
+            setDialog(nativeActive ? "indicatorStudio" : "settings")
+          }
         >
           <Icon name="settings" size={16} />
           <span>Indicators</span>
         </button>
+        {nativeActive && (
+          <select
+            aria-label="Chart layout template"
+            value=""
+            onChange={(event) => {
+              if (event.target.value)
+                nativeStudio.applyTemplate(event.target.value);
+            }}
+          >
+            <option value="">Layout templates</option>
+            {nativeStudio.templates.map((template) => (
+              <option key={template.id} value={template.id}>
+                {template.name}
+              </option>
+            ))}
+          </select>
+        )}
         <div className="qt-toolbar-spacer" />
         <button
           className="qt-toolbar-button qt-ai-toggle"
@@ -338,7 +395,7 @@ function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
           onClick={() => update({ analystOpen: !preferences.analystOpen })}
         >
           <Icon name="ai" size={16} />
-          <span>AI Analyst</span>
+          <span>{nativeActive ? "Intelligence" : "AI Analyst"}</span>
         </button>
         <button
           className="qt-icon-button"
@@ -353,9 +410,12 @@ function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
           className="qt-icon-button"
           aria-label="Toggle theme"
           title="Toggle dark / light theme"
-          onClick={() =>
-            update({ theme: preferences.theme === "dark" ? "light" : "dark" })
-          }
+          onClick={() => {
+            const theme = preferences.theme === "dark" ? "light" : "dark";
+            update({ theme });
+            if (nativeStudio.enabled)
+              nativeStudio.modify((current) => ({ ...current, theme }));
+          }}
         >
           <Icon name={preferences.theme === "dark" ? "sun" : "moon"} />
         </button>
@@ -381,6 +441,15 @@ function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
           <span>Save research</span>
         </button>
       </div>
+      <NativeObservationToolbar state={state} />
+      {nativeActive && !nativeStudio.enabled && (
+        <div className="qt-banner" role="status">
+          Native historical Studio is disabled or unavailable.{" "}
+          <button onClick={() => navigate({ nativeObservation: null })}>
+            Exit historical view
+          </button>
+        </div>
+      )}
       {notice && (
         <div className="qt-banner" role="status">
           <span>{notice}</span>
@@ -403,7 +472,14 @@ function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
         </div>
       )}
       <main className="qt-main">
-        <aside className="qt-drawing-toolbar" aria-label="Drawing tools">
+        <aside
+          hidden={
+            nativeActive &&
+            nativeStudio.configuration?.toolbar_visible === false
+          }
+          className="qt-drawing-toolbar"
+          aria-label="Drawing tools"
+        >
           {tools.map((item) => (
             <button
               key={item}
@@ -422,7 +498,7 @@ function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
             aria-label="Undo drawing"
             title="Undo drawing (Ctrl / Cmd Z)"
             onClick={undoDrawing}
-            disabled={!drawings.length}
+            disabled={nativeActive ? !nativeDrawings.canUndo : !drawings.length}
           >
             <Icon name="undo" />
           </button>
@@ -431,7 +507,7 @@ function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
             aria-label="Redo drawing"
             title="Redo drawing"
             onClick={redoDrawing}
-            disabled={!redo.length}
+            disabled={nativeActive ? !nativeDrawings.canRedo : !redo.length}
           >
             <Icon name="redo" />
           </button>
@@ -439,8 +515,25 @@ function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
             className="qt-icon-button"
             aria-label="Delete selected drawing"
             title="Delete selected drawing"
-            disabled={!drawings.some((item) => item.id === selectedDrawing)}
+            disabled={
+              nativeActive
+                ? !nativeDrawings.drawings.some(
+                    (item) =>
+                      item.id === nativeDrawings.selected &&
+                      !item.locked &&
+                      !item.deleted,
+                  )
+                : !drawings.some((item) => item.id === selectedDrawing)
+            }
             onClick={() => {
+              if (nativeActive) {
+                const selected = nativeDrawings.drawings.find(
+                  (item) => item.id === nativeDrawings.selected,
+                );
+                if (selected)
+                  void nativeDrawings.update(selected, { deleted: true });
+                return;
+              }
               setDrawings(
                 drawings.filter((item) => item.id !== selectedDrawing),
               );
@@ -508,47 +601,130 @@ function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
               </div>
               <button
                 className="qt-chart-context-button"
-                onClick={() => setDialog("settings")}
+                onClick={() =>
+                  setDialog(nativeActive ? "indicatorStudio" : "settings")
+                }
                 title="Chart settings"
               >
                 <Icon name="settings" size={16} />
               </button>
             </div>
-            <div className="qt-indicator-legend">
-              {(["ema", "sma", "bollinger", "rsi", "macd", "volume"] as const)
-                .filter((name) => preferences.indicators[name])
-                .map((name) => (
-                  <button
-                    key={name}
-                    onClick={() =>
-                      update({
-                        indicators: {
-                          ...preferences.indicators,
-                          [name]: false,
-                        },
-                      })
-                    }
-                    title={`Hide ${name.toUpperCase()}`}
-                  >
-                    {name.toUpperCase()}
-                    {name === "ema"
-                      ? ` ${preferences.indicators.emaPeriod}`
-                      : name === "sma"
-                        ? ` ${preferences.indicators.smaPeriod}`
-                        : name === "rsi"
-                          ? ` ${preferences.indicators.rsiPeriod}`
-                          : ""}
-                    <Icon name="close" size={10} />
-                  </button>
-                ))}
-              <span className="qt-calculation-label">
-                Calculated from loaded final candles
-              </span>
-            </div>
-            {hydrated && (
+            {nativeActive ? (
+              <>
+                <NativeIndicatorLegend
+                  studio={nativeStudio}
+                  onSettings={(id) => {
+                    state.setNativeIndicatorSettings(id);
+                    setDialog("indicatorStudio");
+                  }}
+                />
+                {nativeDrawings.error && (
+                  <p role="alert" className="qt-native-error">
+                    {nativeDrawings.error}
+                  </p>
+                )}
+                <NativeDrawingInspector manager={nativeDrawings} />
+              </>
+            ) : (
+              <div className="qt-indicator-legend">
+                {(["ema", "sma", "bollinger", "rsi", "macd", "volume"] as const)
+                  .filter((name) => preferences.indicators[name])
+                  .map((name) => (
+                    <button
+                      key={name}
+                      onClick={() =>
+                        update({
+                          indicators: {
+                            ...preferences.indicators,
+                            [name]: false,
+                          },
+                        })
+                      }
+                      title={`Hide ${name.toUpperCase()}`}
+                    >
+                      {name.toUpperCase()}
+                      {name === "ema"
+                        ? ` ${preferences.indicators.emaPeriod}`
+                        : name === "sma"
+                          ? ` ${preferences.indicators.smaPeriod}`
+                          : name === "rsi"
+                            ? ` ${preferences.indicators.rsiPeriod}`
+                            : ""}
+                      <Icon name="close" size={10} />
+                    </button>
+                  ))}
+                <span className="qt-calculation-label">
+                  Calculated from loaded final candles
+                </span>
+              </div>
+            )}
+            {hydrated && (!nativeActive || nativeStudio.configuration) && (
               <Chart
-                key={`${contextKey}:${state.params.get("endTime") || "recent"}`}
+                key={
+                  nativeActive
+                    ? "native-historical"
+                    : `${contextKey}:${state.params.get("endTime") || "recent"}`
+                }
                 ref={chart}
+                nativeStudio={
+                  nativeActive && nativeStudio.configuration
+                    ? {
+                        configuration: nativeStudio.configuration,
+                        definitions: nativeStudio.definitions,
+                        response: nativeStudio.response,
+                        drawings: nativeDrawings.drawings,
+                        loading: nativeStudio.loading,
+                        onInspect: (id) => {
+                          nativeDrawings.setSelected(id);
+                          state.setNativeEvidence(id);
+                          nativeStudio.modify((current) => ({
+                            ...current,
+                            dashboard_mode: "detailed",
+                          }));
+                          update({ analystOpen: true });
+                        },
+                        onCreate: (tool, points) => {
+                          void nativeDrawings.create(
+                            tool,
+                            points,
+                            nativeStudio.response,
+                          );
+                          setTool("cursor");
+                        },
+                        onMove: (drawing, points) => {
+                          void nativeDrawings.update(drawing, { points });
+                        },
+                        onPaneHeights: (heights) => {
+                          if (
+                            nativeStudio.configuration?.panes.some(
+                              (pane) =>
+                                !pane.collapsed &&
+                                heights.has(pane.id) &&
+                                Math.abs(
+                                  (heights.get(pane.id) || pane.height) -
+                                    pane.height,
+                                ) > 1,
+                            )
+                          )
+                            nativeStudio.modify((current) => ({
+                              ...current,
+                              panes: current.panes.map((pane) => ({
+                                ...pane,
+                                height: pane.collapsed
+                                  ? pane.height
+                                  : Math.max(
+                                      30,
+                                      Math.min(
+                                        1000,
+                                        heights.get(pane.id) || pane.height,
+                                      ),
+                                    ),
+                              })),
+                            }));
+                        },
+                      }
+                    : undefined
+                }
                 candles={candles}
                 theme={preferences.theme}
                 chartType={preferences.chartType}
@@ -595,7 +771,7 @@ function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
             {(!workspace ||
               !selectedSymbol ||
               (!sourceQuery.isPending && !source) ||
-              (!recent.isPending && !candles.length) ||
+              (!nativeActive && !recent.isPending && !candles.length) ||
               error) && (
               <div className="qt-chart-state">
                 <div className="qt-empty-icon">
@@ -628,7 +804,8 @@ function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
                       className="qt-toolbar-button"
                       onClick={() => {
                         void sourceQuery.refetch();
-                        void recent.refetch();
+                        if (nativeActive) void nativeStudio.refresh();
+                        else void recent.refetch();
                       }}
                     >
                       Retry connection
@@ -649,7 +826,7 @@ function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
                 <p>Loading final candles…</p>
               </div>
             )}
-            {older.isFetching && (
+            {!nativeActive && older.isFetching && (
               <div className="qt-history-loading" role="status">
                 Loading earlier candles…
               </div>
@@ -680,18 +857,29 @@ function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
               onChange={(analystWidth) => update({ analystWidth })}
             />
             <div className="qt-ai-slot">
-              <AnalystPanel
-                key={classification?.signal.id || contextKey}
-                classification={classification}
-                symbol={selectedSymbol?.symbol || ""}
-                timeframe={timeframe}
-                range={range}
-                onClose={() => update({ analystOpen: false })}
-                onInspect={() => {
-                  setBottomTab("Evidence");
-                  update({ bottomOpen: true });
-                }}
-              />
+              {nativeActive ? (
+                <NativeIntelligenceDashboard
+                  studio={nativeStudio}
+                  evidenceId={state.nativeEvidence}
+                  onEvidence={state.setNativeEvidence}
+                  onSave={() => void state.saveNativeResearchObservation()}
+                  onExplain={(question) => void state.explainNative(question)}
+                  onClose={() => update({ analystOpen: false })}
+                />
+              ) : (
+                <AnalystPanel
+                  key={classification?.signal.id || contextKey}
+                  classification={classification}
+                  symbol={selectedSymbol?.symbol || ""}
+                  timeframe={timeframe}
+                  range={range}
+                  onClose={() => update({ analystOpen: false })}
+                  onInspect={() => {
+                    setBottomTab("Evidence");
+                    update({ bottomOpen: true });
+                  }}
+                />
+              )}
             </div>
           </>
         )}
@@ -716,21 +904,23 @@ function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
             className={`qt-status-dot ${error ? "is-error" : fresh ? "" : "is-stale"}`}
           />
           <span>
-            {error
-              ? "Disconnected"
-              : recent.isFetching
-                ? "Refreshing candles"
-                : latest
-                  ? fresh
-                    ? "Final candle data"
-                    : "Historical / stale data"
-                  : "Waiting for market data"}
+            {nativeActive
+              ? "Historical native indicators"
+              : error
+                ? "Disconnected"
+                : recent.isFetching
+                  ? "Refreshing candles"
+                  : latest
+                    ? fresh
+                      ? "Final candle data"
+                      : "Historical / stale data"
+                    : "Waiting for market data"}
           </span>
           <span className="qt-status-separator">|</span>
           <span>
             {source?.provider === "quantrift_sample"
               ? "Sample history"
-              : state.params.get("endTime")
+              : nativeActive || state.params.get("endTime")
                 ? "Historical view"
                 : "15s refresh"}
           </span>
@@ -807,7 +997,7 @@ function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
             <button
               role="menuitem"
               onClick={() => {
-                setDialog("settings");
+                setDialog(nativeActive ? "indicatorStudio" : "settings");
                 setMenu(null);
               }}
             >
@@ -824,6 +1014,14 @@ function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
             </button>
           </div>
         </>
+      )}
+      {state.dialog === "indicatorStudio" && nativeStudio.enabled && (
+        <IndicatorStudioDialog
+          studio={nativeStudio}
+          initialSelected={state.nativeIndicatorSettings}
+          onClose={() => setDialog(null)}
+          onTheme={(theme) => update({ theme })}
+        />
       )}
       <WorkspaceDialogs state={state} />
       {fullscreen && (

@@ -10,6 +10,8 @@ const paths: Record<string, string> = {
   trendline: "m3 20 18-16M3 17v4h4M17 3h4v4",
   horizontal: "M2 12h20M5 9v6",
   rectangle: "M4 5h16v14H4z",
+  ruler: "M3 17 17 3l4 4L7 21zM7 13l3 3m1-7 3 3m1-7 3 3",
+  text: "M4 4h16M12 4v16M8 20h8",
   zone: "M3 7h18v10H3zM3 12h18",
   settings: "M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-5 0v6",
   fullscreen: "M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5",

@@ -85,7 +85,12 @@ class NotificationRepository:
         return message
 
     async def get_message(self, message_id: UUID) -> NotificationMessage | None:
-        return await self.session.get(NotificationMessage, message_id)
+        return await self.session.scalar(
+            select(NotificationMessage).where(
+                NotificationMessage.id == message_id,
+                NotificationMessage.source_type != "historical_research",
+            )
+        )
 
     async def get_message_by_idempotency_key(
         self,
@@ -95,6 +100,7 @@ class NotificationRepository:
         statement: Select[tuple[NotificationMessage]] = select(NotificationMessage).where(
             NotificationMessage.workspace_id == workspace_id,
             NotificationMessage.idempotency_key == idempotency_key,
+            NotificationMessage.source_type != "historical_research",
         )
         result = await self.session.execute(statement)
         return result.scalar_one_or_none()
@@ -109,7 +115,10 @@ class NotificationRepository:
     ) -> list[NotificationMessage]:
         statement: Select[tuple[NotificationMessage]] = (
             select(NotificationMessage)
-            .where(NotificationMessage.workspace_id == workspace_id)
+            .where(
+                NotificationMessage.workspace_id == workspace_id,
+                NotificationMessage.source_type != "historical_research",
+            )
             .order_by(NotificationMessage.created_at.desc())
             .limit(limit)
             .offset(offset)
@@ -117,7 +126,10 @@ class NotificationRepository:
         if user_id is not None:
             statement = statement.where(NotificationMessage.user_id == user_id)
         if status is not None:
-            statement = statement.where(NotificationMessage.status == status.value)
+            statement = statement.where(
+                NotificationMessage.status == status.value,
+                NotificationMessage.source_type != "historical_research",
+            )
         result = await self.session.execute(statement)
         return list(result.scalars().all())
 
@@ -134,6 +146,7 @@ class NotificationRepository:
         statement: Select[tuple[NotificationMessage]] = (
             select(NotificationMessage)
             .where(
+                NotificationMessage.source_type != "historical_research",
                 NotificationMessage.attempts < NotificationMessage.max_attempts,
                 NotificationMessage.attempts < max_attempts,
                 or_(NotificationMessage.due_at.is_(None), NotificationMessage.due_at <= now),
@@ -220,7 +233,10 @@ class NotificationRepository:
         statement = (
             select(func.count())
             .select_from(NotificationMessage)
-            .where(NotificationMessage.status == status.value)
+            .where(
+                NotificationMessage.status == status.value,
+                NotificationMessage.source_type != "historical_research",
+            )
         )
         if workspace_id is not None:
             statement = statement.where(NotificationMessage.workspace_id == workspace_id)
@@ -229,7 +245,8 @@ class NotificationRepository:
 
     async def oldest_due_at(self, workspace_id: UUID | None = None) -> datetime | None:
         statement = select(func.min(NotificationMessage.due_at)).where(
-            NotificationMessage.status == NotificationStatus.QUEUED.value
+            NotificationMessage.status == NotificationStatus.QUEUED.value,
+            NotificationMessage.source_type != "historical_research",
         )
         if workspace_id is not None:
             statement = statement.where(NotificationMessage.workspace_id == workspace_id)

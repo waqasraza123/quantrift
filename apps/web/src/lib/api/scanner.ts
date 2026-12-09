@@ -85,8 +85,12 @@ export function applyScannerPreset(
   });
 }
 
-export function listScannerWatchlists(workspaceId: UUID): Promise<ApiResult<Watchlist[]>> {
+export function listScannerWatchlists(
+  workspaceId: UUID,
+  signal?: AbortSignal,
+): Promise<ApiResult<Watchlist[]>> {
   return apiGet<Watchlist[]>("/market-watchlists", {
+    signal,
     query: {
       workspace_id: workspaceId,
       limit: 100,

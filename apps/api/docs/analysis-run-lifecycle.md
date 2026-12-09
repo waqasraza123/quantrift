@@ -615,3 +615,17 @@ DB/env isolation and queue lease/terminal persistence; they do not establish num
 security or end-to-end correctness. See the authoritative
 [release runbook and verification matrix](../../../docs/deployment.md#phase-7-release-runbook-and-readiness-record)
 for source defect references, environment observations, pending commands and controlled staging gates.
+
+## Native chart observations
+
+The opt-in [native Indicator Studio](native-indicator-studio.md) reuses confirmation-aware Phase 2
+detectors and immutable snapshots. Optional versioned native evidence records calculation settings,
+selected readings and exact input manifests without changing original Phase 2 formulas. UI preferences
+remain editable private resources; saved research stays immutable. Runtime acceptance is pending.
+
+## Scheduled historical discovery
+
+The disabled [historical research scanner](scheduled-research-scanner.md) reads canonical native
+indicator evidence through bounded durable checkpoints. It creates no live signal/action-plan run;
+selected findings can explicitly become existing immutable native research snapshots. Discovery and
+notification delivery have independent queue identities and ownership fencing. Runtime is unverified.

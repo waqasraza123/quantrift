@@ -13,7 +13,14 @@ from app.modules.job_queue.models import JobQueueItem
 from app.modules.job_queue.service import JobQueueService, terminal_statuses
 
 LEASE_FENCED_JOB_TYPES = frozenset(
-    {"research.replay", "research.assess", "research.chat", "simulation.replay"}
+    {
+        "research.replay",
+        "research.assess",
+        "research.chat",
+        "simulation.replay",
+        "research.discover",
+        "research.digest_delivery",
+    }
 )
 
 

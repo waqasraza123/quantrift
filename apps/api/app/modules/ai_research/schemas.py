@@ -14,6 +14,8 @@ PROMPT_VERSION = "research_prompts_v1"
 QUEUE_NAME = "research_assessments"
 ResearchText = Annotated[str, Field(min_length=1, max_length=1000)]
 EvidenceArtifactType = Literal[
+    "research_digest",
+    "research_discovery",
     "snapshot",
     "snapshot_evidence",
     "pattern",

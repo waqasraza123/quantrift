@@ -122,6 +122,10 @@ async def handle_research_assessment_job(
             or leased.locked_until <= utc_now()
         ):
             raise AssessmentStopped("Research worker lease was lost before job completion")
+        if status == "completed":
+            from app.modules.research_scanner.artifacts import enqueue_completion
+
+            await enqueue_completion(session, settings, workspace_id, "assessment", run_id)
         result = {"assessmentId": str(run_id), "status": status}
         await JobQueueService(session, settings).complete_job(
             job_id, result, completed_with_warnings=status != "completed", commit=True

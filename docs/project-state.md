@@ -16,6 +16,40 @@ compose evidence and paper-only plans but cannot execute trades or rewrite deter
 
 ## Current Architecture
 
+- Scheduled historical research discovery and private notification delivery are implemented in source,
+  disabled by default (`SCHEDULED_RESEARCH_ENABLED`, `RESEARCH_NOTIFICATIONS_ENABLED`,
+  `RESEARCH_EMAIL_DELIVERY_ENABLED`). The existing durable queue owns daily 08:00 Asia/Karachi
+  scheduling, checkpointed native 4h/1h/5m public spot research, a server-enforced seven-calendar-day
+  delay, bounded descriptive findings and independent in-app/opt-in verified Resend delivery. Existing
+  native calculations/cache/charts, immutable snapshots, experiment compatibility, Copilot and manual
+  Paper Lab boundaries are reused; no ingestion, execution, trade rankings or job framework is added.
+- Unapplied revision `202612082000_research_discovery` follows `202612081600_indicator_studio`:
+  three owner-scoped schedule/run/observation tables and existing queue/notification constraint updates.
+  Source-only graph inventory: 113 revisions, one leaf, no missing parents. Private evidence/history,
+  original-input checks, shared admission/leases and bounded retention are implemented, unverified.
+  Tests/fixtures and exact deferred commands: `apps/api/docs/scheduled-research-scanner.md`.
+  No tests, lint/type checks, builds, migrations, benchmarks, provider/delivery calls, deployment,
+  commit or push ran. Source formatting only; Phase 7 and Native Studio release blockers remain.
+
+- Native historical Indicator Studio is implemented in source and disabled by default through
+  `NATIVE_INDICATOR_STUDIO_ENABLED=false`. Canonical Python `native_indicators_v1` calculators and
+  an extensible typed registry feed existing Lightweight Charts 5.2.1 with stable panes/series,
+  canvas overlays, dynamic settings, templates, private profiles/layout/drawings and selected-only
+  deterministic explanations. Existing arithmetic RSI/SMA ATR/SMA-seeded research formulas remain
+  unchanged; native Wilder/first-value variants are explicit. Pine source/export parity is absent.
+- Studio uses finalized source-scoped historical boundaries, bounded dependencies/LRU cache and
+  resource admission. Existing immutable snapshots hold native evidence/input manifests; internal
+  read-only Copilot tools recheck revisions and external permissions are unchanged. Manual Paper
+  Lab overlays require owned pinned native data at its exact clock. Existing experiment jobs remain
+  explicit; there is no new execution/account/automatic allocation capability or job framework.
+- Unapplied revision `202612081600_indicator_studio` follows the configured database's last recorded
+  `202612081200_futures_scanner` and adds only three native owner-scoped persistence tables. Source
+  graph inventory at the end of that phase preceded the subsequent discovery revision. Tests/fixtures/benchmark
+  scenario are added, but no tests, lint/type checks, builds, migrations, live/provider calls,
+  benchmark, deployment, commit or push ran. Source formatting only; Phase 7 remains NOT READY.
+  Authoritative architecture/compatibility/extension/API/limits/deferred commands:
+  `apps/api/docs/native-indicator-studio.md`.
+
 - On 2026-12-08 the owner authorized applying migrations. The configured Neon database advanced
   from `202611011600_starter_content` through all seven pending revisions to
   `202612081200_futures_scanner`; readback confirmed that head plus representative tables/triggers.

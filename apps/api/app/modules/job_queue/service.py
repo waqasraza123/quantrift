@@ -47,6 +47,22 @@ class JobQueueSeedResult:
 def default_job_queue_definitions() -> list[DefaultJobQueueDefinition]:
     return [
         DefaultJobQueueDefinition(
+            "research_discovery",
+            "Historical market discovery",
+            "Bounded checkpointed descriptive research on completed historical public spot data.",
+            "research_discovery",
+            JobQueueJobType.RESEARCH_DISCOVERY,
+            timeout_seconds=300,
+        ),
+        DefaultJobQueueDefinition(
+            "research_digest_delivery",
+            "Historical research digest delivery",
+            "Deliver persisted research artifacts without repeating market calculations.",
+            "research_discovery",
+            JobQueueJobType.RESEARCH_DIGEST_DELIVERY,
+            timeout_seconds=60,
+        ),
+        DefaultJobQueueDefinition(
             "paper_simulations",
             "Historical Paper Lab",
             "Bounded deterministic virtual accounting and historical replay.",

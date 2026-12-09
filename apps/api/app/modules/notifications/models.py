@@ -18,6 +18,12 @@ class NotificationChannel(StrEnum):
 
 
 class NotificationEventType(StrEnum):
+    DAILY_RESEARCH_COMPLETED = "daily_research_completed"
+    HISTORICAL_DIGEST_AVAILABLE = "historical_digest_available"
+    HISTORICAL_EXPERIMENT_COMPLETED = "historical_experiment_completed"
+    RESEARCH_ASSESSMENT_COMPLETED = "research_assessment_completed"
+    DATASET_COVERAGE_PROBLEM = "dataset_coverage_problem"
+    RESEARCH_JOB_FAILURE = "research_job_failure"
     SIGNAL_READY = "signal_ready"
     ANALYSIS_COMPLETED = "analysis_completed"
     HUMAN_REVIEW_REQUESTED = "human_review_requested"
@@ -45,6 +51,7 @@ class NotificationStatus(StrEnum):
 
 
 class NotificationSourceType(StrEnum):
+    HISTORICAL_RESEARCH = "historical_research"
     SYSTEM = "system"
     SIGNAL = "signal"
     ANALYSIS_RUN = "analysis_run"
@@ -127,7 +134,9 @@ class NotificationPreference(Base):
         CheckConstraint(
             "event_type in ('signal_ready', 'analysis_completed', 'human_review_requested', "
             "'outcome_ready', 'diagnostic_ready', 'ai_intelligence_ready', 'system_health', "
-            "'manual_operator_note')",
+            "'manual_operator_note', 'daily_research_completed', 'historical_digest_available', "
+            "'historical_experiment_completed', 'research_assessment_completed', "
+            "'dataset_coverage_problem', 'research_job_failure')",
             name="notification_preferences_event_type_allowed",
         ),
         CheckConstraint(
@@ -188,7 +197,9 @@ class NotificationMessage(Base):
         CheckConstraint(
             "event_type in ('signal_ready', 'analysis_completed', 'human_review_requested', "
             "'outcome_ready', 'diagnostic_ready', 'ai_intelligence_ready', 'system_health', "
-            "'manual_operator_note')",
+            "'manual_operator_note', 'daily_research_completed', 'historical_digest_available', "
+            "'historical_experiment_completed', 'research_assessment_completed', "
+            "'dataset_coverage_problem', 'research_job_failure')",
             name="notification_messages_event_type_allowed",
         ),
         CheckConstraint(
@@ -201,7 +212,7 @@ class NotificationMessage(Base):
         ),
         CheckConstraint(
             "source_type in ('system', 'signal', 'analysis_run', 'reasoning_run', "
-            "'action_item', 'outcome', 'diagnostic', 'ai_intelligence', 'screenshot_decision')",
+            "'action_item', 'outcome', 'diagnostic', 'ai_intelligence', 'screenshot_decision', 'historical_research')",
             name="notification_messages_source_type_allowed",
         ),
         CheckConstraint("attempts >= 0", name="notification_messages_attempts_non_negative"),

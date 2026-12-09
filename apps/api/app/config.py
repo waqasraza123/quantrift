@@ -105,6 +105,37 @@ class Settings(BaseSettings):
     market_research_default_configuration_json: dict[str, object] = Field(default_factory=dict)
     binance_monitoring_enabled: bool = False
     futures_scanner_enabled: bool = True
+    scheduled_research_enabled: bool = False
+    research_notifications_enabled: bool = False
+    research_email_delivery_enabled: bool = False
+    scheduled_research_max_datasets: int = Field(default=40, ge=1, le=200)
+    scheduled_research_worker_concurrency: int = Field(default=1, ge=1, le=4)
+    scheduled_research_batch_size: int = Field(default=1, ge=1, le=4)
+    scheduled_research_scheduler_batch: int = Field(default=10, ge=1, le=50)
+    scheduled_research_history_limit: int = Field(default=500, ge=150, le=1000)
+    scheduled_research_max_observations: int = Field(default=500, ge=10, le=2000)
+    scheduled_research_digest_items: int = Field(default=10, ge=1, le=20)
+    scheduled_research_job_deadline_seconds: int = Field(default=120, ge=30, le=600)
+    scheduled_research_delivery_retry_window_seconds: int = Field(default=3600, ge=300, le=10800)
+    scheduled_research_retry_limit: int = Field(default=3, ge=1, le=5)
+    scheduled_research_delivery_deferrals: int = Field(default=7, ge=1, le=30)
+    scheduled_research_retention_days: int = Field(default=90, ge=7, le=365)
+    scheduled_research_requests_per_minute: int = Field(default=4, ge=1, le=30)
+    native_indicator_studio_enabled: bool = False
+    native_indicator_requests_per_minute: int = Field(default=40, ge=1, le=600)
+    native_indicator_history_limit: int = Field(default=3000, ge=300, le=4000)
+    native_indicator_max_instances: int = Field(default=24, ge=1, le=24)
+    native_indicator_max_panes: int = Field(default=8, ge=1, le=8)
+    native_indicator_max_drawings: int = Field(default=200, ge=10, le=1000)
+    native_indicator_max_profiles: int = Field(default=50, ge=1, le=100)
+    native_indicator_overlay_limit: int = Field(default=150, ge=10, le=200)
+    native_indicator_workload_limit: int = Field(default=20000000, ge=100000, le=50000000)
+    native_indicator_cache_entries: int = Field(default=128, ge=8, le=2048)
+    native_indicator_cache_bytes: int = Field(default=32000000, ge=1000000, le=128000000)
+    native_indicator_cache_ttl_seconds: int = Field(default=120, ge=10, le=600)
+    native_indicator_concurrency: int = Field(default=2, ge=1, le=4)
+    native_indicator_deadline_seconds: int = Field(default=15, ge=1, le=30)
+    native_indicator_response_bytes: int = Field(default=8000000, ge=100000, le=16000000)
     binance_futures_rest_base_url: str = "https://fapi.binance.com"
     futures_scanner_policy_json: str = "{}"
     futures_scanner_request_timeout_seconds: float = Field(default=8, ge=1, le=15)

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiGet, apiPost } from "@/lib/api/client";
 import {
@@ -15,6 +16,8 @@ import type { TerminalWorkspaceState } from "./useTerminalWorkspace";
 
 export function useHistoricalExperiments(state: TerminalWorkspaceState) {
   const workspaceId = state.workspace?.id;
+  const params = useSearchParams();
+  const requestedExperiment = params.get("researchExperimentId");
   const [availability, setAvailability] = useState<ResearchAvailability | null>(
     null,
   );
@@ -23,7 +26,13 @@ export function useHistoricalExperiments(state: TerminalWorkspaceState) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState(() => {
-    const end = Math.floor(Date.now() / 300000) * 300000;
+    const historicalAt =
+      state.scannerObservation?.observation.observation_at ||
+      state.researchSnapshot?.snapshot.observation_at ||
+      params.get("nativeObservation");
+    const end = historicalAt
+      ? Date.parse(historicalAt)
+      : Math.floor(Date.now() / 300000) * 300000;
     return {
       name: "Historical market observations",
       start: researchObservationInput(
@@ -122,6 +131,21 @@ export function useHistoricalExperiments(state: TerminalWorkspaceState) {
       mutation.current?.abort();
     };
   }, [workspaceId]);
+  useEffect(() => {
+    if (!workspaceId || !requestedExperiment) return;
+    const controller = new AbortController();
+    void apiGet<HistoricalExperiment>(
+      `${researchBase}/runs/${requestedExperiment}`,
+      { signal: controller.signal, query: { workspace_id: workspaceId } },
+    ).then((result) => {
+      if (controller.signal.aborted || scope.current !== workspaceId) return;
+      if (result.ok && result.data.workspace_id === workspaceId) {
+        remember(result.data);
+        select(result.data);
+      } else if (!result.ok) setMessage(result.error.message);
+    });
+    return () => controller.abort();
+  }, [workspaceId, requestedExperiment, remember, select]);
   useEffect(() => {
     if (!form.source && state.source)
       setForm((previous) => ({ ...previous, source: state.source!.id }));

@@ -221,3 +221,24 @@ Backend details and feature/default configuration are in
 `tests/e2e/paper-lab.spec.ts` adds mocked regression scenarios; tests/builds/type checks and browser
 acceptance remain unexecuted. Implementation is not a production-readiness claim.
 
+## Native Indicator Studio (source implementation, unverified)
+
+The existing terminal now has an opt-in historical native mode with registry-driven indicators,
+Indicator Studio, multi-pane rendering, persistent private profiles/drawings, deterministic intelligence
+and explicit Copilot/Paper Lab integration. Lightweight Charts remains at 5.2.1; no Pine runtime or iframe
+is introduced. `NATIVE_INDICATOR_STUDIO_ENABLED=false` remains the default. The new migration is unapplied.
+
+The [native Studio guide](../../api/docs/native-indicator-studio.md) is authoritative for architecture,
+formula compatibility, extension registration, API/persistence/resource limits, known limitations and
+exact deferred verification/benchmark commands. Existing recent-chart browser formulas remain separate.
+
+## Scheduled historical discovery and inbox
+
+`/terminal/research-scanner` provides disabled-by-default scheduled/manual public spot research,
+coverage/frame readings, descriptive observations, native chart/evidence details, saved notes and a
+private notification inbox. The existing notification page links its owner-scoped unread count. Full
+terminal links preserve `researchDiscovery`, source and historical cutoff; charts verify original
+inputs and reuse the same native component/themes. Explicit saved context opens Copilot, compatible
+experiments or manual Paper Lab without starting paid research or virtual decisions. See the
+[research scanner guide](../../api/docs/scheduled-research-scanner.md) for API/configuration,
+limitations and unexecuted browser verification commands.

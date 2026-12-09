@@ -46,6 +46,8 @@ scores, personalized forecasts, opportunity ranking, execution instructions or a
 )
 
 TOOL_PURPOSES = {
+    "get_historical_scanner_observations": "Retrieve owned stored scanner findings for the selected snapshot dataset and cutoff, including native readings, historical regimes, contradictory evidence and coverage; do not run research.",
+    "get_historical_scanner_digests": "Retrieve previous persisted historical research digest summaries eligible at the selected cutoff, with universe distribution and coverage limitations; never infer historical outcomes.",
     "get_research_snapshot": "Read the selected immutable snapshot and bounded evidence.",
     "get_market_structure": "Read confirmed structure and timeframe relationships already calculated in the snapshot.",
     "get_momentum_observations": "Read stored RSI, MACD, PPO and deviations; never calculate replacements.",
@@ -74,5 +76,15 @@ TOOL_PURPOSES.update(
         "get_decision_review": "Read separately saved user retrospective reflections; labels are user assertions.",
         "get_simulation_cost_breakdown": "Read stored cost assumptions and deterministic cost totals; do not calculate replacements.",
         "compare_completed_simulations": "Read descriptive compatible completed simulation or unchanged virtual cash comparisons; never rank assets.",
+    }
+)
+
+TOOL_PURPOSES.update(
+    {
+        "get_native_indicator_definitions": "Read saved versioned native indicator definitions and parameter context; optional stable indicator ID or exact instance identifier.",
+        "get_native_indicator_readings": "Read selected historical native readings and deterministic explanations, including instance identifiers. Never recalculate missing values.",
+        "get_native_historical_regimes": "Read actual completed native-timeframe classifications and their independent eligible observation timestamps.",
+        "get_native_price_zone_evidence": "Read fixed-anchor historical zones, distinct confirmed pivot counts, ranking and availability. Importance is not a holding probability.",
+        "get_native_confirmed_observations": "Read bounded confirmed swings, structure breaks and oscillator comparisons with event versus confirmation timing.",
     }
 )

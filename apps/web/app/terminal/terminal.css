@@ -1,4 +1,5 @@
-.qt-terminal {
+.qt-terminal,
+.qt-native-appearance {
   --qt-bg: #0c121a;
   --qt-panel: #101720;
   --qt-raised: #161f2b;
@@ -12,6 +13,13 @@
   --qt-accent-soft: #70c8b912;
   --qt-up: #62c3b0;
   --qt-down: #e68079;
+}
+.qt-native-appearance {
+  color: var(--qt-text);
+  background: var(--qt-panel);
+  color-scheme: dark;
+}
+.qt-terminal {
   color-scheme: dark;
   display: flex;
   flex-direction: column;
@@ -27,7 +35,8 @@
   letter-spacing: 0;
   isolation: isolate;
 }
-.qt-terminal[data-terminal-theme="light"] {
+.qt-terminal[data-terminal-theme="light"],
+.qt-native-appearance[data-terminal-theme="light"] {
   --qt-bg: #f4f6f8;
   --qt-panel: #fff;
   --qt-raised: #f6f8fa;
@@ -2039,11 +2048,334 @@
   gap: 0.25rem;
 }
 
-.qt-paper-lab-terminal { display: block; overflow-y: auto; height: 100vh; }
-.qt-paper-lab { max-width: 1440px; margin: auto; padding: 24px; display: grid; gap: 16px; }
-.qt-paper-lab label { display: inline-flex; flex-direction: column; gap: 6px; margin: 8px 12px 8px 0; }
-.qt-paper-lab section, .qt-paper-lab fieldset, .qt-paper-lab details { min-width: 0; padding: 14px; border: 1px solid var(--qt-border, #333); border-radius: 8px; }
-.qt-paper-lab table { width: 100%; text-align: left; border-spacing: 8px; display: block; overflow-x: auto; }
-.qt-paper-lab dl { display: flex; flex-wrap: wrap; gap: 18px; }
-.qt-paper-lab pre { max-height: 400px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
-.qt-paper-lab textarea { min-width: 240px; min-height: 80px; }
+.qt-paper-lab-terminal {
+  display: block;
+  overflow-y: auto;
+  height: 100vh;
+}
+.qt-paper-lab {
+  max-width: 1440px;
+  margin: auto;
+  padding: 24px;
+  display: grid;
+  gap: 16px;
+}
+.qt-paper-lab label {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 12px 8px 0;
+}
+.qt-paper-lab section,
+.qt-paper-lab fieldset,
+.qt-paper-lab details {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--qt-border, #333);
+  border-radius: 8px;
+}
+.qt-paper-lab table {
+  width: 100%;
+  text-align: left;
+  border-spacing: 8px;
+  display: block;
+  overflow-x: auto;
+}
+.qt-paper-lab dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.qt-paper-lab pre {
+  max-height: 400px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.qt-paper-lab textarea {
+  min-width: 240px;
+  min-height: 80px;
+}
+
+.qt-native-chart {
+  position: relative;
+  flex: 1;
+  min-height: 240px;
+  overflow: hidden;
+}
+.qt-native-chart-host {
+  position: absolute;
+  inset: 26px 0 20px;
+}
+.qt-native-chart .qt-ohlc {
+  position: absolute;
+  top: 4px;
+  left: 12px;
+  z-index: 2;
+  pointer-events: none;
+}
+.qt-native-chart-footnote {
+  position: absolute;
+  bottom: 2px;
+  left: 10px;
+  right: 10px;
+  font-size: 9px;
+  color: var(--qt-muted);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.qt-native-chart-warning {
+  position: absolute;
+  top: 36px;
+  left: 12px;
+  z-index: 3;
+  max-width: 75%;
+  padding: 8px;
+  background: var(--qt-panel);
+}
+.qt-native-chart-pending {
+  position: absolute;
+  inset: 26px 0 20px;
+  background: var(--qt-panel);
+  display: grid;
+  place-content: center;
+  padding: 20px;
+  text-align: center;
+  color: var(--qt-muted);
+  z-index: 4;
+}
+.qt-native-replay-chart {
+  height: 520px;
+  display: flex;
+}
+.qt-native-replay-readings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+}
+.qt-native-observation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  background: var(--qt-panel);
+  border-bottom: 1px solid var(--qt-border);
+}
+.qt-native-observation form,
+.qt-native-inline,
+.qt-native-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+.qt-native-observation label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.qt-native-observation button,
+.qt-native-actions button,
+.qt-native-studio button,
+.qt-native-intelligence button,
+.qt-native-drawings button {
+  padding: 5px 9px;
+  border: 1px solid var(--qt-border);
+  background: var(--qt-raised);
+  border-radius: 5px;
+}
+.qt-native-observation input,
+.qt-native-studio
+  input:not([type="checkbox"]):not([type="range"]):not([type="color"]),
+.qt-native-studio select,
+.qt-native-drawings input:not([type="checkbox"]):not([type="color"]),
+.qt-native-drawings select {
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--qt-border);
+  background: var(--qt-bg);
+  border-radius: 5px;
+}
+.qt-native-studio {
+  max-width: 950px;
+  width: min(950px, 82vw);
+}
+.qt-dialog:has(.qt-native-studio) {
+  max-width: 1050px;
+  width: min(1050px, 96vw);
+}
+.qt-native-studio h3,
+.qt-native-intelligence h3 {
+  margin: 10px 0 6px;
+  font-size: 12px;
+}
+.qt-native-studio p,
+.qt-native-intelligence p {
+  color: var(--qt-muted);
+  line-height: 1.65;
+}
+.qt-native-studio-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.qt-native-studio label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0;
+}
+.qt-native-studio fieldset,
+.qt-native-drawings fieldset {
+  border: 1px solid var(--qt-border);
+  border-radius: 6px;
+  margin: 12px 0;
+  padding: 10px;
+  min-width: 0;
+}
+.qt-native-studio legend {
+  color: var(--qt-muted);
+  padding: 0 6px;
+}
+.qt-native-catalog {
+  overflow: auto;
+  max-height: 300px;
+}
+.qt-native-catalog article,
+.qt-native-instance {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--qt-border);
+}
+.qt-native-catalog article p {
+  margin: 4px 0;
+}
+.qt-native-instance > button {
+  text-align: left;
+  width: 100%;
+}
+.qt-native-instance small {
+  display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--qt-muted);
+}
+.qt-native-studio-columns > section:last-child {
+  max-height: 400px;
+  overflow: auto;
+}
+.qt-native-input-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px 16px;
+}
+.qt-native-pane-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.qt-native-pane-row label {
+  flex: 1;
+}
+.qt-native-pane-row input {
+  width: 100%;
+}
+.qt-native-studio details {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--qt-border);
+}
+.qt-native-studio summary,
+.qt-native-intelligence summary,
+.qt-native-drawings summary {
+  cursor: pointer;
+  color: var(--qt-text);
+}
+.qt-native-error {
+  color: var(--qt-down) !important;
+}
+.qt-native-file {
+  padding: 4px;
+}
+.qt-native-intelligence {
+  height: 100%;
+  overflow: auto;
+  padding: 12px 16px;
+  background: var(--qt-panel);
+}
+.qt-native-intelligence header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.qt-native-intelligence section {
+  margin: 16px 0;
+}
+.qt-native-intelligence details {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--qt-border);
+}
+.qt-native-intelligence small {
+  color: var(--qt-muted);
+  overflow-wrap: anywhere;
+}
+.qt-native-intelligence dl {
+  margin: 8px 0;
+}
+.qt-native-intelligence dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.qt-native-intelligence dt {
+  color: var(--qt-muted);
+}
+.qt-native-intelligence dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.qt-native-legend {
+  max-height: 68px;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.qt-native-legend > span {
+  display: inline-flex;
+  gap: 2px;
+  background: var(--qt-raised);
+  border-radius: 4px;
+}
+.qt-native-drawings {
+  padding: 3px 12px;
+  max-height: 180px;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.qt-native-drawings label {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px;
+}
+.qt-drawing-toolbar[hidden] {
+  display: none;
+}
+@media (max-width: 760px) {
+  .qt-native-studio-columns {
+    grid-template-columns: 1fr;
+  }
+  .qt-native-studio {
+    width: 80vw;
+  }
+  .qt-native-observation {
+    padding: 5px 8px;
+  }
+  .qt-native-observation label {
+    flex-wrap: wrap;
+  }
+  .qt-native-observation > span {
+    display: none;
+  }
+}

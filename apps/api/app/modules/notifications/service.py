@@ -454,6 +454,12 @@ class NotificationService:
         return await self.repository.list_delivery_attempts(event_id)
 
     async def queue_notification(self, payload: NotificationCreateRequest) -> NotificationMessage:
+        if payload.source_type.value == "historical_research":
+            raise AppError(
+                403,
+                "research_notification_private",
+                "Research notifications are created only by their owned historical workflow.",
+            )
         blocked_terms = self.validate_notification_content(payload.title, payload.body)
         idempotency_key = payload.idempotency_key or self.build_idempotency_key(payload)
         existing = await self.repository.get_message_by_idempotency_key(

@@ -1,4 +1,5 @@
 from typing import Annotated
+from datetime import datetime, UTC
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -76,8 +77,16 @@ async def list_research_snapshots(
     source_id: UUID | None = None,
     limit: Annotated[int, Query(ge=1, le=25)] = 10,
     offset: Annotated[int, Query(ge=0)] = 0,
+    observation_at_lte: datetime | None = None,
+    native_only: bool = False,
 ) -> list[ResearchSnapshotRead]:
     workspace_access(identity, workspace_id)
+    if observation_at_lte is not None:
+        if observation_at_lte.utcoffset() is None:
+            raise AppError(
+                422, "research_history_cutoff", "Historical observation cutoff requires a timezone."
+            )
+        observation_at_lte = observation_at_lte.astimezone(UTC)
     service = MarketResearchService(session, request.app.state.settings)
     return [
         service.read(row)
@@ -87,6 +96,8 @@ async def list_research_snapshots(
             source_id,
             limit,
             offset,
+            observation_at_lte=observation_at_lte,
+            native_only=native_only,
         )
     ]
 

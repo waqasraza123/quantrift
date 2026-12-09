@@ -15,6 +15,8 @@ from app.modules.research_copilot.context import SnapshotContextLoader
 from app.modules.research_copilot.models import ResearchToolExecution
 from app.modules.research_copilot.schemas import (
     SIMULATION_TOOLS,
+    NATIVE_TOOLS,
+    SCANNER_TOOLS,
     ContextSelection,
     ToolRequest,
     ToolResult,
@@ -29,6 +31,22 @@ class ReadOnlyResearchGateway:
         self.session, self.settings, self.identity = session, settings, identity
 
     async def invoke(self, context: ContextSelection, request: ToolRequest) -> ToolResult:
+        if request.name in SCANNER_TOOLS or (request.arguments.evidence_id or "").startswith(
+            "scanner:"
+        ):
+            raise AppError(
+                403,
+                "scanner_external_denied",
+                "Private research digests are excluded from external integrations.",
+            )
+        if request.name in NATIVE_TOOLS or (request.arguments.evidence_id or "").startswith(
+            "native:"
+        ):
+            raise AppError(
+                403,
+                "native_external_denied",
+                "Native indicator evidence is excluded from external research integration.",
+            )
         if request.name in SIMULATION_TOOLS or context.simulation_id is not None:
             raise AppError(
                 403,

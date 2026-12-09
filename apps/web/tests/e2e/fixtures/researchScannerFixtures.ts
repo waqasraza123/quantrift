@@ -1,0 +1,145 @@
+import type {
+  ResearchObservationDetail,
+  ResearchRun,
+  ResearchSchedule,
+} from "../../../src/lib/research-scanner/types";
+import { nativeConfiguration, nativeResult } from "./nativeStudioFixtures";
+
+export const scannerWorkspaceId = "11111111-1111-4111-8111-111111111111";
+export const scannerObservationId = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+export const scannerRunId = "aaaaaaaa-bbbb-4ccc-8ddd-ffffffffffff";
+export const scannerSchedule: ResearchSchedule = {
+  id: "scanner-schedule",
+  revision: 1,
+  settings: {
+    enabled: false,
+    delivery_time: "08:00",
+    timezone: "Asia/Karachi",
+    expected_revision: null,
+    configuration: {
+      version: "historical_discovery_v1",
+      calculation_version: "native_indicators_v1",
+      universe: "available",
+      watchlist_id: null,
+      datasets: [],
+      max_datasets: 40,
+      timeframes: ["4h", "1h", "5m"],
+      history_candles: 300,
+      relative_volume_threshold: 1.8,
+      zscore_threshold: 2,
+      adx_change_threshold: 3,
+      bandwidth_growth_threshold: 1.25,
+      range_atr_threshold: 2,
+    },
+    notifications: {
+      enabled: false,
+      muted: false,
+      quiet_enabled: false,
+      quiet_start: "22:00",
+      quiet_end: "07:00",
+      email_channel_id: null,
+      email_opt_in: false,
+      daily_digest: true,
+    },
+  },
+  next_run_at: null,
+  email_available: false,
+};
+export const scannerCalculation = nativeResult({
+  workspace_id: scannerWorkspaceId,
+  symbol_id: "55555555-5555-4555-8555-555555555555",
+  source_id: "88888888-8888-4888-8888-888888888888",
+  timeframe: "5m",
+  observation_at: "2026-05-10T10:35:00.000Z",
+  configuration: {
+    ...nativeConfiguration,
+    history_candles: 300,
+    warmup_candles: 0,
+  },
+  candle_limit: 300,
+  warmup_candles: 0,
+});
+scannerCalculation.dataset.market = "spot";
+export const scannerDetail: ResearchObservationDetail = {
+  configuration: {
+    ...nativeConfiguration,
+    history_candles: 300,
+    warmup_candles: 0,
+  },
+  chart_url: `/terminal?workspaceId=${scannerWorkspaceId}&symbolId=${scannerCalculation.dataset.symbol_id}&sourceId=${scannerCalculation.dataset.source_id}&timeframe=5m&nativeObservation=2026-05-10T10%3A35%3A00Z&researchDiscovery=${scannerObservationId}`,
+  observation: {
+    id: scannerObservationId,
+    run_id: scannerRunId,
+    symbol_id: scannerCalculation.dataset.symbol_id,
+    source_id: scannerCalculation.dataset.source_id,
+    symbol: "SYNTHUSDT",
+    timeframe: "5m",
+    observation_at: scannerCalculation.dataset.observation_at,
+    category: "unusual_volume",
+    explanation:
+      "Recorded volume was 2.1 times the average of preceding completed candles.",
+    quality: "READY",
+    snapshot_id: null,
+    notes: "",
+    saved: false,
+    evidence_json: {
+      native_observation_at: scannerCalculation.dataset.observation_at,
+      discovery_version: "historical_discovery_v1",
+      calculation_version: "native_indicators_v1",
+      calculation_identity: scannerCalculation.calculation_identity,
+      configuration: scannerSchedule.settings.configuration,
+      dataset: scannerCalculation.dataset,
+      comparison_datasets: scannerCalculation.comparison_datasets,
+      quality: scannerCalculation.quality,
+      readings: scannerCalculation.indicators.map((item) => ({
+        instance_id: item.instance_id,
+        indicator_id: item.indicator_id,
+        calculation_version: item.calculation_version,
+        calculation_identity: item.calculation_identity,
+        parameters: item.parameters,
+        status: item.status,
+        required_candles: item.required_candles,
+        available_candles: item.available_candles,
+        readings: item.readings,
+        explanation: item.explanation,
+        evidence_id: item.evidence_id,
+        warnings: item.warnings,
+      })),
+      regimes: scannerCalculation.regimes,
+      zones: [],
+      swings: [],
+      supporting_evidence: ["native:fixture"],
+      contradictory_evidence: [
+        "Moving-average structure and recent momentum described different conditions.",
+      ],
+      limitations: ["Synthetic historical fixture; no future outcomes."],
+    },
+  },
+};
+export const scannerRun: ResearchRun = {
+  id: scannerRunId,
+  status: "completed",
+  observation_at: scannerCalculation.dataset.observation_at,
+  scheduled_for: "2026-05-18T03:00:00Z",
+  timezone: "Asia/Karachi",
+  configuration_json: scannerSchedule.settings.configuration,
+  coverage_json: {
+    examined: 1,
+    truncated: false,
+    skipped: [],
+    problems: [],
+    cache_hits: 8,
+    calculations: 12,
+  },
+  digest_json: {
+    observation_count: 1,
+    distribution: { unusual_volume: 1 },
+    limitations: ["Descriptive historical research only."],
+    duration_seconds: 0.5,
+  },
+  cursor: 1,
+  dataset_count: 1,
+  started_at: "2026-05-18T03:00:00Z",
+  completed_at: "2026-05-18T03:00:01Z",
+  created_at: "2026-05-18T03:00:00Z",
+};

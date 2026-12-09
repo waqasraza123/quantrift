@@ -127,3 +127,18 @@ records the initial dirty-tree baseline, observed tooling blockers, source patch
 pending commands, per-component verification matrix, local startup and staging/rollback gates.
 No production services, database migrations, paid model calls, deployment, commit or push are
 authorized by those examples. All new feature flags remain opt-in.
+
+## Native Indicator Studio
+
+The new historical Studio remains disabled and unverified. See the
+[native Studio developer guide](../apps/api/docs/native-indicator-studio.md) for module registration,
+formula/version decisions, local synthetic fixtures, resource settings and deferred commands.
+Current instructions reserve tests, lint/type checks, builds, benchmarks, migrations and deployment
+for separate authorization; command examples do not authorize execution.
+
+## Scheduled historical research
+
+The disabled-by-default scanner and private research inbox reuse the existing job queue and native
+Studio. See the [scheduled research guide](../apps/api/docs/scheduled-research-scanner.md) for
+configuration, the `research_discovery` worker queue, optional Docker profile, unapplied migration,
+known limitations and exact owner-run commands. Existing verification restrictions still apply.

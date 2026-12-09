@@ -29,6 +29,7 @@ from app.modules.market_research.schemas import (
     ResearchSnapshotRead,
 )
 from app.modules.symbols.models import Symbol
+from app.modules.indicators.native.evidence import NativeObservationEvidence
 
 
 class MarketResearchService:
@@ -56,8 +57,19 @@ class MarketResearchService:
         self,
         payload: ResearchSnapshotCreate,
         analysis_run_id: UUID | None = None,
+        native_evidence: NativeObservationEvidence | None = None,
     ) -> ResearchSnapshotRead:
-        self.require_enabled()
+        if native_evidence is None:
+            self.require_enabled()
+        elif (
+            not self.settings.native_indicator_studio_enabled
+            or native_evidence.observation_at != payload.observation_at
+        ):
+            raise AppError(
+                409,
+                "native_evidence_disabled",
+                "Native historical observation context is disabled or incompatible.",
+            )
         if payload.observation_at > utc_now():
             raise AppError(
                 422, "future_research_timestamp", "Research timestamp must not be in the future"
@@ -70,7 +82,16 @@ class MarketResearchService:
             )
         if symbol is None:
             raise AppError(404, "symbol_not_found", "Symbol not found")
-        config_hash = hashlib.sha256(payload.configuration.model_dump_json().encode()).hexdigest()
+        config_hash = hashlib.sha256(
+            (
+                payload.configuration.model_dump_json()
+                + (
+                    (native_evidence.calculation_identity + native_evidence.selection_identity)
+                    if native_evidence
+                    else ""
+                )
+            ).encode()
+        ).hexdigest()
         identity = observation_id(
             str(payload.workspace_id),
             str(payload.symbol_id),
@@ -114,7 +135,9 @@ class MarketResearchService:
             engine_version=ENGINE_VERSION,
             configuration_hash=config_hash,
             identity_key=identity,
-            snapshot_json=snapshot.model_dump(mode="json", by_alias=True),
+            snapshot_json=snapshot.model_copy(
+                update={"native_indicator_evidence": native_evidence}
+            ).model_dump(mode="json", by_alias=True),
         )
         self.session.add(record)
         await self.session.flush()

@@ -1,3 +1,5 @@
+import { getCurrentIdentity } from "@/lib/api/auth";
+import { ResearchInboxLink } from "@/components/research-scanner/ResearchInboxLink";
 import { AppShell } from "@/components/layout/AppShell";
 import { EmptyState } from "@/components/empty-states/empty-state";
 import { NotificationDetailPanel } from "@/components/notifications/NotificationDetailPanel";
@@ -18,13 +20,16 @@ type NotificationsPageProps = {
 
 export default async function NotificationsPage({ searchParams }: NotificationsPageProps) {
   const params = await searchParams;
-  const data = await getNotificationInboxData(params);
+  const [data, identity] = await Promise.all([getNotificationInboxData(params), getCurrentIdentity()]);
 
   return (
     <AppShell appName={data.appName} workspaceId={data.workspace?.id} workspaceName={data.workspace?.name}>
       <AnimatedSection as="section" className="space-y-6">
         <AnimatedListItem as="section" style={motionRevealDensityStyle(0, "comfortable")}>
           <NotificationInboxHeader data={data} />
+          {data.workspace && (
+            <ResearchInboxLink workspaceId={data.workspace.id} userId={identity.ok ? identity.data.user?.id || "" : ""} />
+          )}
         </AnimatedListItem>
         {!data.workspace ? (
           <AnimatedListItem as="section" style={motionRevealDensityStyle(1, "comfortable")}>

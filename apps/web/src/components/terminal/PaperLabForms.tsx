@@ -26,6 +26,28 @@ export function PaperLabSetup({
   const [series, setSeries] = useState<
     { symbolId: string; sourceId: string }[]
   >([]);
+  useEffect(() => {
+    const observation = state.scannerObservation?.observation;
+    if (!observation) return;
+    setSymbolId(observation.symbol_id);
+    setSourceId(observation.source_id);
+    setTimeframe(
+      state.scannerObservation?.configuration.comparison_timeframes.includes(
+        "5m",
+      )
+        ? "5m"
+        : observation.timeframe,
+    );
+    setEnd(new Date(observation.observation_at).toISOString().slice(0, -1));
+    setStart(
+      new Date(Date.parse(observation.observation_at) - 24 * 60 * 60 * 1000)
+        .toISOString()
+        .slice(0, -1),
+    );
+    setSeries([
+      { symbolId: observation.symbol_id, sourceId: observation.source_id },
+    ]);
+  }, [state.scannerObservation]);
   const submit = () => {
     try {
       void lab.createRun({

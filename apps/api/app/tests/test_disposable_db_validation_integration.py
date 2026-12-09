@@ -10,6 +10,12 @@ pytestmark = pytest.mark.integration
 
 
 CRITICAL_TABLES = {
+    "native_chart_drawings",
+    "historical_discovery_observations",
+    "historical_discovery_runs",
+    "historical_research_schedules",
+    "native_indicator_profiles",
+    "native_studio_preferences",
     "virtual_portfolios",
     "paper_simulation_runs",
     "paper_candle_references",
@@ -63,7 +69,7 @@ def test_alembic_has_single_head() -> None:
     alembic_config.set_main_option("script_location", str(api_root / "alembic"))
     script = ScriptDirectory.from_config(alembic_config)
 
-    assert script.get_heads() == ["202612081200_futures_scanner"]
+    assert script.get_heads() == ["202612082000_research_discovery"]
 
 
 @pytest.mark.asyncio
@@ -71,7 +77,7 @@ async def test_migrated_test_database_is_at_head_and_has_critical_tables(
     db_session: AsyncSession,
 ) -> None:
     version_result = await db_session.execute(text("select version_num from alembic_version"))
-    assert version_result.scalar_one() == "202612081200_futures_scanner"
+    assert version_result.scalar_one() == "202612082000_research_discovery"
 
     table_result = await db_session.execute(
         text(

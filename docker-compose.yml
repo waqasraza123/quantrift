@@ -211,6 +211,27 @@ services:
       postgres:
         condition: service_healthy
 
+  research-discovery-worker:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    profiles:
+      - research-discovery
+    env_file:
+      - path: apps/api/.env.example
+      - path: apps/api/.env
+        required: false
+    environment:
+      APP_ENV: development
+      DATABASE_URL: postgresql://trading:trading@postgres:5432/trading_intelligence
+      DIRECT_URL: postgresql://trading:trading@postgres:5432/trading_intelligence
+    command: ["python", "-m", "app.workers.job_queue_worker", "--queue", "research_discovery", "--concurrency", "1"]
+    restart: unless-stopped
+    stop_grace_period: 45s
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   ai-research-worker:
     build:
       context: .

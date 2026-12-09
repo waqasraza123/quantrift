@@ -8,6 +8,7 @@ import {
   researchLabel,
   researchTimestamp,
 } from "@/lib/market-research/presentation";
+import { restoreResearchConfiguration } from "@/lib/indicator-studio/restore";
 import { timeframes } from "@/lib/terminal/types";
 import { timeframeToMilliseconds } from "@/lib/charts/candles";
 import { CopilotContextControls } from "./CopilotContextControls";
@@ -52,7 +53,10 @@ export function ResearchCopilotPanel({
     const record = pendingChart.snapshot;
     const desiredFrame =
       pendingChart.citation.chartReferences[0]?.timeframe ||
-      record.snapshot.lower_timeframe;
+      (typeof record.snapshot.native_indicator_evidence?.configuration
+        .timeframe === "string"
+        ? record.snapshot.native_indicator_evidence.configuration.timeframe
+        : record.snapshot.lower_timeframe);
     if (
       state.selectedSymbol?.id !== record.snapshot.symbol_id ||
       state.source?.id !== record.snapshot.source_id ||
@@ -63,6 +67,27 @@ export function ResearchCopilotPanel({
       state.setResearchSnapshot(record);
       state.setResearchOverlaysEnabled(true);
       return;
+    }
+    if (record.snapshot.native_indicator_evidence) {
+      if (
+        !state.nativeStudio.response ||
+        Date.parse(state.nativeStudio.response.dataset.observation_at) !==
+          Date.parse(record.snapshot.observation_at)
+      )
+        return;
+      const instanceId = pendingChart.citation.evidence.payload.instanceId;
+      const indicator = state.nativeStudio.response.indicators.find(
+        (item) => item.instance_id === instanceId,
+      );
+      const zoneId = pendingChart.citation.evidence.payload.id;
+      if (indicator || typeof zoneId === "string") {
+        state.setNativeEvidence(indicator?.evidence_id || String(zoneId));
+        state.nativeStudio.modify((current) => ({
+          ...current,
+          dashboard_mode: "detailed",
+        }));
+        state.update({ analystOpen: true });
+      }
     }
     const reference = pendingChart.citation.chartReferences[0];
     if (reference) {
@@ -81,9 +106,25 @@ export function ResearchCopilotPanel({
     state.source?.id,
     state.timeframe,
     state.researchSnapshot?.id,
+    state.nativeStudio.response?.calculation_identity,
   ]);
 
   const inspect = async (citation: Citation) => {
+    if (
+      ["research_digest", "research_discovery"].includes(
+        citation.evidence.artifactType,
+      )
+    ) {
+      const parameter =
+        citation.evidence.artifactType === "research_digest"
+          ? "runId"
+          : "observationId";
+      if (state.workspace)
+        window.location.assign(
+          `/terminal/research-scanner?${new URLSearchParams({ workspaceId: state.workspace.id, [parameter]: citation.evidence.artifactId })}`,
+        );
+      return;
+    }
     if (citation.simulationId) {
       state.setPaperLabRunId(citation.simulationId);
       state.setBottomTab("Paper Lab");
@@ -130,7 +171,12 @@ export function ResearchCopilotPanel({
     if (!target) return;
     const record = target.snapshot;
     const reference = target.citation.chartReferences[0];
-    const timeframe = reference?.timeframe || record.snapshot.lower_timeframe;
+    const timeframe =
+      reference?.timeframe ||
+      (typeof record.snapshot.native_indicator_evidence?.configuration
+        .timeframe === "string"
+        ? record.snapshot.native_indicator_evidence.configuration.timeframe
+        : record.snapshot.lower_timeframe);
     const duration = timeframeToMilliseconds(timeframe);
     if (
       !duration ||
@@ -146,11 +192,32 @@ export function ResearchCopilotPanel({
     const endTime = reference
       ? Math.min(lastOpen, Date.parse(reference.timestamp) + duration * 50)
       : lastOpen;
+    const native = record.snapshot.native_indicator_evidence;
+    const complete = state.nativeStudio.templates.find(
+      (item) => item.id === "complete_intelligence",
+    )?.configuration;
+    if (native && complete) {
+      try {
+        state.nativeStudio.modify((current) =>
+          restoreResearchConfiguration(current, native, complete),
+        );
+      } catch (error) {
+        chat.setError(
+          error instanceof Error
+            ? error.message
+            : "Saved native settings could not be restored.",
+        );
+        return;
+      }
+    }
     state.navigate({
       symbolId: record.snapshot.symbol_id,
       sourceId: record.snapshot.source_id,
       timeframe,
       endTime: new Date(endTime).toISOString(),
+      nativeObservation: record.snapshot.native_indicator_evidence
+        ? record.snapshot.observation_at
+        : null,
       signalId: null,
       analysisRunId: null,
     });
@@ -175,6 +242,35 @@ export function ResearchCopilotPanel({
         "Explain how RSI and MACD measure momentum differently.",
         "Explain why historical frequencies are uncertain.",
       ];
+  if (
+    state.nativeActive &&
+    chat.context &&
+    Date.parse(chat.context.context.evidenceCutoff) >
+      Date.parse(state.params.get("nativeObservation") || "")
+  )
+    return (
+      <div className="qt-copilot">
+        <p>
+          The conversation belongs to a later historical context. Its content is
+          withheld while inspecting this earlier chart cutoff.
+        </p>
+        {chat.active ? (
+          <button
+            disabled={chat.busy}
+            onClick={() => void chat.cancel(chat.active!)}
+          >
+            Cancel existing response
+          </button>
+        ) : (
+          <button
+            disabled={chat.busy}
+            onClick={() => chat.selectConversation(null)}
+          >
+            Choose another conversation
+          </button>
+        )}
+      </div>
+    );
   return (
     <div className="qt-copilot" aria-label="QuantRift research copilot">
       <div className="qt-section-label">
@@ -182,19 +278,52 @@ export function ResearchCopilotPanel({
       </div>
       <p>
         Questions retrieve stored evidence. Conversations and previous AI
-        explanations do not establish market facts. Use the Futures screener for
-        current long and short candidate lists.
+        explanations do not establish market facts.
       </p>
-      <button
-        className="qt-text-button"
-        type="button"
-        onClick={() => {
-          state.setBottomTab("Futures");
-          state.update({ bottomOpen: true });
-        }}
-      >
-        Find Binance Futures long & short candidates
-      </button>
+      {!state.nativeActive && (
+        <>
+          <button
+            className="qt-text-button"
+            type="button"
+            onClick={() => {
+              state.setBottomTab("Futures");
+              state.update({ bottomOpen: true });
+            }}
+          >
+            Find Binance Futures long & short candidates
+          </button>
+        </>
+      )}
+      {state.nativeQuestion && (
+        <section aria-label="Selected native observation">
+          <p>
+            The chart observation was saved with versioned native evidence.
+            Start a separate conversation to use this context; current responses
+            keep their original context.
+          </p>
+          <button
+            type="button"
+            disabled={
+              chat.busy ||
+              !!chat.active ||
+              !chat.availability?.available ||
+              !chat.availability.canGenerate ||
+              state.researchSnapshot?.id !== state.nativeQuestion.snapshotId
+            }
+            onClick={async () => {
+              const question = state.nativeQuestion?.question;
+              if (!question) return;
+              const created = await chat.newConversation();
+              if (created) {
+                chat.setDraft(question);
+                state.setNativeQuestion(null);
+              }
+            }}
+          >
+            Use saved native observation & prepare question
+          </button>
+        </section>
+      )}
       {chat.error && <p role="alert">{chat.error}</p>}
       {!chat.availability && <p role="status">Loading copilot availability…</p>}
       {chat.availability && !chat.availability.available && (
@@ -228,6 +357,7 @@ export function ResearchCopilotPanel({
         <button
           disabled={
             chat.busy ||
+            !!chat.active ||
             !chat.availability?.available ||
             !chat.availability.canGenerate
           }

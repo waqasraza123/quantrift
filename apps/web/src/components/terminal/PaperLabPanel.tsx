@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { apiGet } from "@/lib/api/client";
 import { activeRun, paperBase } from "@/lib/paper-lab/types";
 import { researchTimestamp } from "@/lib/market-research/presentation";
-import { PaperLabCurve, PaperLabHistoryChart } from "./PaperLabCharts";
+import { PaperLabNativeChart } from "./PaperLabNativeChart";
+import { PaperLabCurve } from "./PaperLabCharts";
 import { PaperDecisionForm, PaperLabSetup } from "./PaperLabForms";
 import { usePaperLab, type PaperLabState } from "./usePaperLab";
 import type { TerminalWorkspaceState } from "./useTerminalWorkspace";
@@ -423,7 +424,24 @@ export function PaperLabPanel({ state }: { state: TerminalWorkspaceState }) {
               ))}
             </select>
           </label>
-          <PaperLabHistoryChart context={lab.historical} />
+          <PaperLabNativeChart
+            context={lab.historical}
+            run={run}
+            symbolId={lab.symbolId}
+            workspaceId={state.workspace?.id || ""}
+            ownerScope={state.scope}
+            theme={state.preferences.theme}
+            onTheme={(theme) => state.update({ theme })}
+            sampleData={
+              state.sources.find(
+                (source) =>
+                  source.id ===
+                  run.configuration.series.find(
+                    (series) => series.symbolId === lab.symbolId,
+                  )?.sourceId,
+              )?.provider === "quantrift_sample"
+            }
+          />
           {lab.historical?.snapshotIds.map((id) => (
             <button key={id} onClick={() => setSnapshotToInspect(id)}>
               Inspect stored original research · {id}

@@ -8,6 +8,7 @@ from pydantic import ConfigDict, Field, field_validator, model_validator
 from app.core.schemas import ApiSchema
 from app.modules.candles.timeframes import normalize_timestamp
 from app.modules.market_research.configuration import ResearchConfiguration
+from app.modules.indicators.native.evidence import NativeObservationEvidence
 
 
 class ResearchRecord(ApiSchema):
@@ -155,6 +156,7 @@ class FrameResearch(ResearchRecord):
 
 
 class ResearchSnapshot(ResearchRecord):
+    native_indicator_evidence: NativeObservationEvidence | None = None
     workspace_id: UUID
     symbol_id: UUID
     symbol: str

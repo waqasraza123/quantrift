@@ -1,5 +1,61 @@
 # Current Session
 
+## 2026-12-09 — Scheduled historical discovery and notification center
+
+- Added `research_scanner` modules and `/terminal/research-scanner`: private daily/manual schedules,
+  delayed native spot research, versioned descriptive findings, persisted frame readings and digests,
+  original-input chart checks, notes/snapshots, compatible experiments and existing manual Paper Lab.
+- Existing durable queue handles checkpoints, global admission, leases, cancellation/recovery, separate
+  delivery retries/quiet hours, opt-in private inbox and verified Resend adapter. Existing experiment/
+  assessment completion hooks enqueue bounded recipient fanout. Copilot read-only retrieval/citations
+  preserve owner/dataset/cutoff and exclude external integrations. No new ingestion or execution.
+- All three feature flags default false; optional Docker profile uses the existing job worker. New
+  unapplied `202612082000_research_discovery` -> `202612081600_indicator_studio`; source graph has
+  113 revisions, one leaf, no missing parents. Configured DB was not accessed or migrated.
+- Final source review retained frozen native configurations, original quality/conflict checks,
+  pre-provider attempt receipts and parent-first retention/save locks. Scanner uses the existing
+  server application shell with a scoped client query provider; runtime behavior remains unverified.
+- Preserved all prior Native Studio/uncommitted work. Source formatting only; no tests, lint/type checks,
+  builds, benchmarks, providers, delivery, deployment, commits or pushes. Phase 7 remains NOT READY.
+- Architecture, file inventory, API/limits, temporal policies, limitations and exact deferred commands:
+  `apps/api/docs/scheduled-research-scanner.md`. Next: owner-authorized static/numerical/security/browser
+  checks, disposable migration cycle, concurrent/restart/provider-boundary acceptance and separately
+  approved email testing. Do not enable or claim readiness from source review.
+
+## 2026-12-08 — Native Indicator Studio and advanced historical terminal
+
+- Implemented canonical native Python indicators, typed registry/extension example, bounded historical
+  calculation API/cache, confirmation-aware zones/structure, selected-only narratives and immutable
+  native evidence on existing snapshots. Existing research formulas remain explicit and unchanged.
+- Integrated existing terminal with stable Lightweight Charts 5.2.1 panes/series/primitives, Studio,
+  templates/settings, legends/dashboard, historical selectors and private profiles/layout/drawings.
+  Explicit native Copilot context/citation and pinned-clock Paper Lab overlays reuse existing services.
+  Saved research restores original calculation/warmup settings with source/cutoff/revision fences;
+  the existing snapshot-list API adds native-only and server-side as-of filtering.
+- New revision `202612081600_indicator_studio` -> `202612081200_futures_scanner`; three owner-scoped
+  tables only; NOT applied. Source graph inventory: 112 revisions, one leaf, no missing parents.
+  `NATIVE_INDICATOR_STUDIO_ENABLED=false` and bounded settings added to `.env.example`; no local env edits.
+- Tests and synthetic benchmark scenario added, NOT executed. No application/integration tests, lint,
+  type checks, builds, migrations, providers, benchmark, deployment, commit or push. Ruff/Prettier source
+  formatting only. Phase 7 remains NOT READY; Pine source/export parity and all runtime gates are pending.
+- Working tree remains uncommitted. Preserve the earlier capability review note and all prior work.
+  Files/architecture/formula inventory/extension guide/API/limits/exact deferred commands are recorded
+  in `apps/api/docs/native-indicator-studio.md`; terminal/development/deployment/research runbooks link it.
+- Next: only after explicit authorization, run targeted numerical/security/browser checks, native API
+  and web static checks, disposable migration upgrade/downgrade, all 24 acceptance steps and separately
+  authorized synthetic benchmark. Do not enable or claim release readiness from source review.
+
+## 2026-12-08 — Chart and Pine Script capability review (before native implementation)
+
+- Terminal uses TradingView Lightweight Charts 5.2.1 with our source-scoped candle data, configurable
+  built-in indicators, chart types/themes/layout and drawing overlays. No Pine runtime/import/editor
+  or user-defined indicator registry exists. Some preferences/drawings persist only in localStorage.
+- Official TradingView documentation confirms Advanced Charts/Trading Platform also cannot execute
+  Pine directly. Proposed path: inspect the user's Pine source, port supported logic into native
+  calculations/renderers with editable inputs, and share validated backend logic with Futures scanning
+  if requested. Exact parity depends on warmup, smoothing, timeframe alignment and repaint behavior.
+- User has not supplied the indicator yet. No implementation, tests/builds, migration or provider calls.
+
 ## 2026-12-08 — Apply configured Neon migrations
 
 - User explicitly authorized migrations after all source was pushed to main in `54ff232`.

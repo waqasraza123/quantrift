@@ -2,6 +2,8 @@ export const assessmentBase = "/market-research/assessments";
 export type EvidenceRecord = {
   id: string;
   artifactType:
+    | "research_digest"
+    | "research_discovery"
     | "snapshot"
     | "snapshot_evidence"
     | "pattern"

@@ -1,5 +1,9 @@
 "use client";
 
+import * as scannerApi from "@/lib/research-scanner/api";
+import { useNativeIndicatorStudio } from "./useNativeIndicatorStudio";
+import { useNativeDrawings } from "./useNativeDrawings";
+import type { ChartCandle } from "@/lib/charts/types";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -22,6 +26,7 @@ import { candlePage, unwrap, signalChartEvidence } from "@/lib/terminal/api";
 import { parsePreferences } from "@/lib/terminal/preferences";
 import {
   defaultPreferences,
+  timeframes,
   toolNames,
   type Drawing,
   type DrawingTool,
@@ -59,6 +64,7 @@ export function useTerminalWorkspace({
   navigate: (changes: Record<string, string | null>) => void;
 }) {
   const params = useSearchParams();
+  const nativeObservation = params.get("nativeObservation");
   const queryClient = useQueryClient();
   const [preferences, setPreferences] =
     useState<WorkspacePreferences>(defaultPreferences);
@@ -68,7 +74,7 @@ export function useTerminalWorkspace({
   const [search, setSearch] = useState("");
   const [marketSearch, setMarketSearch] = useState("");
   const [dialog, setDialog] = useState<
-    "symbol" | "settings" | "shortcuts" | "save" | null
+    "symbol" | "settings" | "indicatorStudio" | "shortcuts" | "save" | null
   >(null);
   const [tool, setTool] = useState<DrawingTool>("cursor");
   const [bottomTab, setBottomTab] = useState("Overview");
@@ -76,6 +82,12 @@ export function useTerminalWorkspace({
   const [copilotConversationId, setCopilotConversationId] = useState<
     string | null
   >(null);
+  const [nativeQuestion, setNativeQuestion] = useState<{
+    snapshotId: string;
+    question: string;
+  } | null>(null);
+  const [nativeIndicatorSettings, setNativeIndicatorSettings] = useState("");
+  const [nativeEvidence, setNativeEvidence] = useState("");
   const [marketTab, setMarketTab] = useState("All markets");
   const [watchlistId, setWatchlistId] = useState("");
   const [marketLimit, setMarketLimit] = useState(60);
@@ -194,13 +206,15 @@ export function useTerminalWorkspace({
   });
   const sources = useMemo(() => sourceQuery.data || [], [sourceQuery.data]);
   const source =
-    sources.find((item) => item.id === params.get("sourceId")) ||
-    sources.find((item) => item.id === preferredSourceId) ||
-    sources.find(
-      (item) =>
-        item.provider === "quantrift_sample" && item.status === "active",
-    ) ||
-    sources[0];
+    nativeObservation && params.get("sourceId")
+      ? sources.find((item) => item.id === params.get("sourceId"))
+      : sources.find((item) => item.id === params.get("sourceId")) ||
+        sources.find((item) => item.id === preferredSourceId) ||
+        sources.find(
+          (item) =>
+            item.provider === "quantrift_sample" && item.status === "active",
+        ) ||
+        sources[0];
   useEffect(() => {
     const explicit = params.get("sourceId");
     if (explicit && source?.id === explicit) {
@@ -267,7 +281,10 @@ export function useTerminalWorkspace({
     researchSnapshot &&
     researchSnapshot.snapshot.workspace_id === workspace?.id &&
     researchSnapshot.snapshot.symbol_id === selectedSymbol?.id &&
-    researchSnapshot.snapshot.source_id === source?.id
+    researchSnapshot.snapshot.source_id === source?.id &&
+    (!nativeObservation ||
+      Date.parse(researchSnapshot.snapshot.observation_at) ===
+        Date.parse(nativeObservation))
       ? researchSnapshot
       : null;
   const researchLines = useMemo(
@@ -280,11 +297,13 @@ export function useTerminalWorkspace({
   const contextKey = `${selectedSymbol?.id}:${source?.id || "default"}:${timeframe}`;
   const drawings = preferences.drawings[contextKey] || emptyDrawings;
   useEffect(() => {
+    setNativeQuestion(null);
+    setNativeEvidence("");
     setRedo([]);
     setSelectedDrawing("");
     setTool("cursor");
     setRange(null);
-  }, [contextKey]);
+  }, [contextKey, nativeObservation]);
 
   const context = useMemo(
     () => ({
@@ -295,10 +314,173 @@ export function useTerminalWorkspace({
     }),
     [workspace?.id, selectedSymbol?.id, source?.id, timeframe],
   );
+  const nativeTimeframeInvalid =
+    !!params.get("timeframe") &&
+    !timeframes.some((item) => item === params.get("timeframe"));
+  const nativeStudio = useNativeIndicatorStudio({
+    ...context,
+    ownerScope: scope,
+    discoveryObservationId: params.get("researchDiscovery"),
+    researchSnapshotId:
+      scopedResearch?.snapshot.native_indicator_evidence?.configuration
+        .timeframe === timeframe
+        ? scopedResearch.id
+        : null,
+    observationAt:
+      bottomTab === "Paper Lab" || nativeTimeframeInvalid
+        ? null
+        : nativeObservation,
+  });
+  const nativeActive = !!params.get("nativeObservation");
+  useEffect(() => {
+    const action = params.get("researchAction");
+    if (["Copilot", "Experiments", "Paper Lab"].includes(action || "")) {
+      setBottomTab(action!);
+      update({ bottomOpen: true });
+    }
+  }, [params, workspace?.id, update]);
+  const discoveryId = params.get("researchDiscovery");
+  const discovery = useQuery({
+    queryKey: ["terminal-scanner-context", scope, workspace?.id, discoveryId],
+    enabled: nativeActive && !!workspace && !!discoveryId,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await scannerApi.researchObservation(
+          workspace!.id,
+          discoveryId!,
+          signal,
+        ),
+      ),
+    retry: false,
+  });
+  const restoredDiscovery = useRef("");
+  useEffect(() => {
+    const item = discovery.data;
+    const key = `${scope}:${workspace?.id}:${discoveryId}:${nativeObservation}`;
+    if (!nativeActive || !discoveryId) {
+      restoredDiscovery.current = "";
+      return;
+    }
+    if (
+      !nativeActive ||
+      !item ||
+      !nativeStudio.configuration ||
+      !nativeStudio.enabled ||
+      restoredDiscovery.current === key
+    )
+      return;
+    if (
+      item.observation.source_id !== source?.id ||
+      item.observation.symbol_id !== selectedSymbol?.id
+    )
+      return;
+    restoredDiscovery.current = key;
+    nativeStudio.modify(() => item.configuration);
+    const action = params.get("researchAction");
+    if (["Copilot", "Experiments", "Paper Lab"].includes(action || "")) {
+      setBottomTab(action!);
+      update({ bottomOpen: true });
+    }
+  }, [
+    scope,
+    workspace?.id,
+    discoveryId,
+    nativeObservation,
+    nativeActive,
+    discovery.data,
+    nativeStudio.configuration,
+    nativeStudio.enabled,
+    nativeStudio.modify,
+    source?.id,
+    selectedSymbol?.id,
+    params,
+    update,
+  ]);
+  useEffect(() => {
+    const snapshotId =
+      discovery.data?.observation.snapshot_id ||
+      params.get("researchSnapshotId");
+    if (!workspace || !nativeActive || !snapshotId) return;
+    const controller = new AbortController();
+    void apiGet<ResearchSnapshot>(`/market-research/snapshots/${snapshotId}`, {
+      signal: controller.signal,
+      query: { workspace_id: workspace.id },
+    }).then((result) => {
+      if (controller.signal.aborted) return;
+      if (!result.ok) {
+        setNotice(result.error.message);
+        return;
+      }
+      const record = result.data;
+      if (
+        record.snapshot.workspace_id !== workspace.id ||
+        record.snapshot.symbol_id !== selectedSymbol?.id ||
+        record.snapshot.source_id !== source?.id ||
+        Date.parse(record.snapshot.observation_at) !==
+          Date.parse(nativeObservation || "")
+      )
+        return;
+      setResearchSnapshot(record);
+      if (params.get("researchAction") === "Copilot") {
+        setNativeQuestion({
+          snapshotId: record.id,
+          question:
+            "Explain the saved historical scanner observation, native indicator evidence, timeframe disagreements and data-quality limitations.",
+        });
+      }
+    });
+    return () => controller.abort();
+  }, [
+    workspace?.id,
+    selectedSymbol?.id,
+    source?.id,
+    nativeActive,
+    nativeObservation,
+    discovery.data,
+    params,
+  ]);
+
+  const nativeDrawings = useNativeDrawings({
+    ...context,
+    ownerScope: scope,
+    observationAt: params.get("nativeObservation"),
+    enabled: nativeActive,
+    canPersist: nativeStudio.availability?.can_persist === true,
+    maxDrawings: nativeStudio.availability?.limits.drawings || 200,
+  });
+  useEffect(() => {
+    if (nativeActive && nativeStudio.configuration)
+      update({
+        theme: nativeStudio.configuration.theme,
+        chartType: nativeStudio.configuration.chart_type,
+      });
+  }, [
+    nativeActive,
+    nativeStudio.configuration?.theme,
+    nativeStudio.configuration?.chart_type,
+    update,
+  ]);
+  const saveNativeResearchObservation = async () => {
+    const saved = await nativeStudio.saveObservation();
+    if (saved) {
+      setResearchSnapshot(saved);
+      setNotice("Saved immutable native historical observation.");
+    }
+    return saved;
+  };
+  const explainNative = async (question: string) => {
+    const saved = await saveNativeResearchObservation();
+    if (!saved) return;
+    setNativeQuestion({ snapshotId: saved.id, question });
+    setBottomTab("Copilot");
+    update({ bottomOpen: true });
+  };
   const enabled = !!(
+    !nativeActive &&
     context.workspaceId &&
     context.symbolId &&
-    context.sourceId && bottomTab !== "Paper Lab"
+    context.sourceId &&
+    bottomTab !== "Paper Lab"
   );
   const recent = useQuery({
     queryKey: ["terminal-recent", context, params.get("endTime")],
@@ -337,6 +519,10 @@ export function useTerminalWorkspace({
       page.length > 0 && pages.length < 10 ? page[0].timestamp : undefined,
   });
   const loadOlder = useCallback(() => {
+    if (nativeActive) {
+      nativeStudio.loadOlder();
+      return;
+    }
     if (
       anchor.current.timestamp &&
       !older.isFetching &&
@@ -344,19 +530,35 @@ export function useTerminalWorkspace({
       (older.data?.pages.length || 0) < 10
     )
       void older.fetchNextPage();
-  }, [older]);
-  const candles = useMemo(() => {
+  }, [older, nativeActive, nativeStudio.loadOlder]);
+  const candles = useMemo<ChartCandle[]>(() => {
+    if (nativeActive)
+      return (nativeStudio.response?.candles || []).map((candle) => ({
+        id: candle.id,
+        timestamp: candle.timestamp,
+        open: Number(candle.open),
+        high: Number(candle.high),
+        low: Number(candle.low),
+        close: Number(candle.close),
+        volume: candle.volume === null ? null : Number(candle.volume),
+        isFinal: true,
+        qualityScore: null,
+      }));
     const unique = new Map(
       [...(older.data?.pages.flat() || []), ...(recent.data || [])].map(
         (candle) => [candle.timestamp, candle],
       ),
     );
     return normalizeChartCandles([...unique.values()]);
-  }, [older.data, recent.data]);
+  }, [older.data, recent.data, nativeActive, nativeStudio.response]);
   const latest = candles.at(-1);
   const runs = useQuery({
     queryKey: ["terminal-runs", context],
-    enabled: bottomTab !== "Paper Lab" && !!workspace && !!selectedSymbol,
+    enabled:
+      !nativeActive &&
+      bottomTab !== "Paper Lab" &&
+      !!workspace &&
+      !!selectedSymbol,
     queryFn: async () =>
       unwrap(
         await apiGet<AnalysisRun[]>("/analysis-runs", {
@@ -369,7 +571,7 @@ export function useTerminalWorkspace({
         }),
       ),
   });
-  const matchingRuns = (runs.data || []).filter(
+  const matchingRuns = (nativeActive ? [] : runs.data || []).filter(
     (run) =>
       run.timeframe === timeframe && (!source || run.source_id === source.id),
   );
@@ -380,7 +582,10 @@ export function useTerminalWorkspace({
   const signalId = params.get("signalId");
   const signalQuery = useQuery({
     queryKey: ["terminal-signal", context, signalId, selectedRun?.id],
-    enabled: bottomTab !== "Paper Lab" && (!!signalId || !!selectedRun),
+    enabled:
+      !nativeActive &&
+      bottomTab !== "Paper Lab" &&
+      (!!signalId || !!selectedRun),
     queryFn: async () => {
       const result = unwrap(
         await (signalId
@@ -396,7 +601,8 @@ export function useTerminalWorkspace({
       return result;
     },
   });
-  const classification = bottomTab === "Paper Lab" ? null : signalQuery.data || null;
+  const classification =
+    nativeActive || bottomTab === "Paper Lab" ? null : signalQuery.data || null;
   const evidence = useQuery({
     queryKey: ["terminal-evidence", context, classification?.signal.id],
     enabled: !!classification,
@@ -475,12 +681,20 @@ export function useTerminalWorkspace({
     [contextKey],
   );
   const undoDrawing = useCallback(() => {
+    if (nativeActive) {
+      void nativeDrawings.undo();
+      return;
+    }
     if (drawings.length) {
       setRedo((previous) => [...previous, drawings.at(-1)!]);
       setDrawings(drawings.slice(0, -1));
     }
-  }, [drawings, setDrawings]);
+  }, [drawings, setDrawings, nativeActive, nativeDrawings.undo]);
   const redoDrawing = () => {
+    if (nativeActive) {
+      void nativeDrawings.redo();
+      return;
+    }
     if (redo.length) {
       setDrawings([...drawings, redo.at(-1)!]);
       setRedo(redo.slice(0, -1));
@@ -522,13 +736,22 @@ export function useTerminalWorkspace({
       }
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
         event.preventDefault();
-        undoDrawing();
+        if (event.shiftKey) redoDrawing();
+        else undoDrawing();
       }
       if (
         (event.key === "Delete" || event.key === "Backspace") &&
-        selectedDrawing
+        (nativeActive ? nativeDrawings.selected : selectedDrawing)
       ) {
         event.preventDefault();
+        if (nativeActive) {
+          const selected = nativeDrawings.drawings.find(
+            (item) => item.id === nativeDrawings.selected,
+          );
+          if (selected && !selected.locked)
+            void nativeDrawings.update(selected, { deleted: true });
+          return;
+        }
         setDrawings(
           drawings.filter((drawing) => drawing.id !== selectedDrawing),
         );
@@ -544,7 +767,7 @@ export function useTerminalWorkspace({
       id: crypto.randomUUID(),
       title: `${selectedSymbol?.symbol || "Market"} · ${timeframe}`,
       note: note.trim(),
-      href: `/terminal?${new URLSearchParams({ workspaceId: workspace?.id || "", symbolId: selectedSymbol?.id || "", sourceId: source?.id || "", timeframe, ...(params.get("signalId") ? { signalId: params.get("signalId")! } : {}), ...(latest ? { endTime: latest.timestamp } : {}) })}`,
+      href: `/terminal?${new URLSearchParams({ workspaceId: workspace?.id || "", symbolId: selectedSymbol?.id || "", sourceId: source?.id || "", timeframe, ...(params.get("signalId") ? { signalId: params.get("signalId")! } : {}), ...(nativeActive ? { nativeObservation: params.get("nativeObservation")! } : latest ? { endTime: latest.timestamp } : {}) })}`,
       created: new Date().toISOString(),
     };
     const next = [saved, ...notes].slice(0, 100);
@@ -576,7 +799,20 @@ export function useTerminalWorkspace({
     setBottomTab(id.startsWith("research:") ? "Intelligence" : "Evidence");
     setPreferences((previous) => ({ ...previous, bottomOpen: true }));
   }, []);
-  const error = recent.error || sourceQuery.error;
+  const error =
+    nativeActive &&
+    (nativeTimeframeInvalid ||
+      !workspace ||
+      (!!params.get("symbolId") && !selectedSymbol) ||
+      (!!params.get("sourceId") && sourceQuery.isSuccess && !source))
+      ? new Error(
+          "The requested historical workspace, symbol, source or timeframe is unavailable. Select an authorized dataset and supported timeframe.",
+        )
+      : nativeActive
+        ? nativeStudio.error
+          ? new Error(nativeStudio.error)
+          : sourceQuery.error
+        : recent.error || sourceQuery.error;
   const priceChange =
     latest && candles.length > 1 ? latest.close - candles.at(-2)!.close : null;
   const percentage =
@@ -591,13 +827,27 @@ export function useTerminalWorkspace({
     latest &&
     Date.now() - Date.parse(latest.timestamp) <
       (timeframeToMilliseconds(timeframe) || 3600000) * 2;
-  const tools = Object.keys(toolNames) as DrawingTool[];
+  const tools = (Object.keys(toolNames) as DrawingTool[]).filter(
+    (item) => nativeActive || !["ruler", "text"].includes(item),
+  );
 
   return {
+    nativeStudio,
+    saveNativeResearchObservation,
+    nativeIndicatorSettings,
+    setNativeIndicatorSettings,
+    nativeActive,
+    nativeDrawings,
+    nativeEvidence,
+    setNativeEvidence,
+    nativeQuestion,
+    setNativeQuestion,
+    explainNative,
     paperLabRunId,
     setPaperLabRunId,
     copilotConversationId,
     setCopilotConversationId,
+    scannerObservation: discovery.data || null,
     researchSnapshot: scopedResearch,
     researchFocus,
     setResearchFocus,

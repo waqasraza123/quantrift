@@ -1,4 +1,5 @@
 from uuid import UUID
+from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -35,6 +36,8 @@ class MarketResearchRepository:
         source_id: UUID | None,
         limit: int,
         offset: int,
+        observation_at_lte: datetime | None = None,
+        native_only: bool = False,
     ) -> list[MarketResearchSnapshot]:
         query = select(MarketResearchSnapshot).where(
             MarketResearchSnapshot.workspace_id == workspace_id
@@ -43,6 +46,12 @@ class MarketResearchRepository:
             query = query.where(MarketResearchSnapshot.symbol_id == symbol_id)
         if source_id is not None:
             query = query.where(MarketResearchSnapshot.source_id == source_id)
+        if observation_at_lte is not None:
+            query = query.where(MarketResearchSnapshot.observation_at <= observation_at_lte)
+        if native_only:
+            query = query.where(
+                MarketResearchSnapshot.snapshot_json["nativeIndicatorEvidence"].astext.is_not(None)
+            )
         return list(
             (
                 await self.session.scalars(

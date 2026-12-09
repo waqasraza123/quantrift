@@ -126,6 +126,8 @@ export type ResearchSnapshot = {
     symbol_id: string;
     source_id: string;
     symbol: string;
+    native_indicator_evidence?:
+      import("@/lib/indicator-studio/types").NativeObservationEvidence | null;
     observation_at: string;
     higher_timeframe: Timeframe;
     lower_timeframe: Timeframe;

@@ -224,3 +224,9 @@ links atomic across existing service savepoint commits. Automatic runs remain vi
 existing scheduled-scan-run/item APIs. Recovery analyzes the current valid window, without emitting
 old signals for every candle missed while offline.
 See [Live Runtime](live-runtime.md#continuous-binance-monitoring-phase-1).
+
+## Delayed historical discovery
+
+The private calendar-based historical research scanner reuses these watchlists but has a separate
+versioned research contract and seven-day cutoff. Its scheduling/delivery extend the existing job
+queue; this interval-based signal executor is preserved. See [scheduled research](scheduled-research-scanner.md).

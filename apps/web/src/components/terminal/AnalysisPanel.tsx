@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { NativeSavedObservations } from "./NativeSavedObservations";
 import { FuturesScanner } from "@/components/scanner/FuturesScanner";
 import { ResearchCopilotPanel } from "./ResearchCopilotPanel";
 import { HistoricalExperimentPanel } from "./HistoricalExperimentPanel";
@@ -15,7 +16,7 @@ export function AnalysisPanel({ state }: { state: TerminalWorkspaceState }) {
     navigate,
     preferences,
     setDialog,
-    bottomTab,
+    bottomTab: requestedTab,
     setBottomTab,
     setNotice,
     notes,
@@ -38,6 +39,27 @@ export function AnalysisPanel({ state }: { state: TerminalWorkspaceState }) {
     zones,
     setDrawings,
   } = state;
+  const tabs = state.nativeActive
+    ? [
+        "Overview",
+        "Evidence",
+        "Research",
+        "Experiments",
+        "Copilot",
+        "Paper Lab",
+      ]
+    : [
+        "Overview",
+        "Futures",
+        "Evidence",
+        "History",
+        "Research",
+        "Intelligence",
+        "Experiments",
+        "Copilot",
+        "Paper Lab",
+      ];
+  const bottomTab = tabs.includes(requestedTab) ? requestedTab : "Overview";
   return (
     <section
       className={`qt-bottom-panel ${preferences.bottomOpen ? "is-open" : ""}`}
@@ -51,17 +73,6 @@ export function AnalysisPanel({ state }: { state: TerminalWorkspaceState }) {
             if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key))
               return;
             event.preventDefault();
-            const tabs = [
-              "Overview",
-              "Futures",
-              "Evidence",
-              "History",
-              "Research",
-              "Intelligence",
-              "Experiments",
-              "Copilot",
-              "Paper Lab",
-            ];
             const current = tabs.indexOf(bottomTab);
             const index =
               event.key === "Home"
@@ -76,17 +87,7 @@ export function AnalysisPanel({ state }: { state: TerminalWorkspaceState }) {
             document.getElementById(`qt-tab-${tabs[index]}`)?.focus();
           }}
         >
-          {[
-            "Overview",
-            "Futures",
-            "Evidence",
-            "History",
-            "Research",
-            "Intelligence",
-            "Experiments",
-            "Copilot",
-            "Paper Lab",
-          ].map((tab) => (
+          {tabs.map((tab) => (
             <button
               key={tab}
               role="tab"
@@ -177,7 +178,9 @@ export function AnalysisPanel({ state }: { state: TerminalWorkspaceState }) {
                   <p className="qt-muted">
                     {signalQuery.isPending && selectedRun
                       ? "Loading setup…"
-                      : "No saved setup matches this symbol, source, and timeframe. Run a scanner to find evidence-backed signals."}
+                      : state.nativeActive
+                        ? "Use historical intelligence and saved observations to inspect this cutoff."
+                        : "No saved setup matches this symbol, source, and timeframe. Run a scanner to find evidence-backed signals."}
                   </p>
                 )}
               </section>
@@ -202,14 +205,21 @@ export function AnalysisPanel({ state }: { state: TerminalWorkspaceState }) {
                   </div>
                 </div>
                 <p className="qt-fineprint">
-                  Display indicators use loaded candles and browser arithmetic.
-                  Persisted signal calculations retain their original backend
-                  inputs.
+                  {state.nativeActive
+                    ? "Native indicators use finalized historical candles and versioned Python calculations bounded by the selected observation."
+                    : "Display indicators use loaded candles and browser arithmetic. Persisted signal calculations retain their original backend inputs."}
                 </p>
               </section>
             </div>
           )}
-          {bottomTab === "Evidence" && (
+          {state.nativeActive && bottomTab === "Evidence" && (
+            <p>
+              Inspect a chart zone or confirmed observation in the historical
+              intelligence panel. Confirmation and observation timestamps remain
+              distinct.
+            </p>
+          )}
+          {!state.nativeActive && bottomTab === "Evidence" && (
             <div className="qt-evidence-list">
               {selectedDrawing &&
                 drawings.some((item) => item.id === selectedDrawing) && (
@@ -347,6 +357,12 @@ export function AnalysisPanel({ state }: { state: TerminalWorkspaceState }) {
           )}
           {bottomTab === "Research" && (
             <div>
+              {state.nativeActive && (
+                <NativeSavedObservations
+                  key={`${state.contextKey}:${state.params.get("nativeObservation")}`}
+                  state={state}
+                />
+              )}
               <div className="qt-section-label">
                 YOUR RESEARCH<span>Private · this browser</span>
               </div>

@@ -390,3 +390,26 @@ This completes application to that configured database only. It does not satisfy
 fresh/legacy/repeat/downgrade matrix, application security/accounting/worker acceptance, tests, builds,
 live Futures compatibility or deployment gates above. No feature flags or ignored environment files
 were changed. Source publication and schema application do not establish runtime readiness.
+
+## Native Indicator Studio: pending schema and verification
+
+`NATIVE_INDICATOR_STUDIO_ENABLED=false` must remain off until owner-run verification. New revision
+`202612081600_indicator_studio` follows `202612081200_futures_scanner` and creates only private native
+profiles, drawings and layout preferences. It was not applied to the configured database. Source-only
+inspection found one leaf across 112 revision files and no missing parent sources; this does not verify
+an upgrade or downgrade. Existing configured Neon remains at `202612081200_futures_scanner`.
+
+The [Studio runbook](../apps/api/docs/native-indicator-studio.md) contains compatibility, limits,
+upgrade/downgrade implications, tests, benchmark procedure and remaining gates. Phase 7 is still
+NOT READY. No tests/builds/lint/type checks/migrations/provider calls/benchmark/deployment or publication
+were executed for this feature; source formatting only.
+
+## Scheduled historical research release gate
+
+Source revision `202612082000_research_discovery` follows the still-unapplied Native Studio revision
+`202612081600_indicator_studio`; neither was applied during this feature. All research/delivery flags
+default false. The [scheduled research runbook](../apps/api/docs/scheduled-research-scanner.md) covers
+the existing worker queue/profile, verified opt-in email configuration, private inbox, ownership/lease
+recovery, retention, migration compatibility and deferred acceptance commands. Source graph inventory
+found one intended leaf among 113 files; this does not establish an executable schema. Phase 7 remains
+NOT READY, with no new runtime, provider, migration or deployment evidence.

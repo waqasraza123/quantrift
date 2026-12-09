@@ -432,7 +432,7 @@ export function useResearchCopilot(state: TerminalWorkspaceState) {
   }
 
   const newConversation = async () => {
-    if (!workspaceId) return;
+    if (active || busy || !workspaceId) return;
     const snapshotId = state.researchSnapshot?.id || null;
     const identity = JSON.stringify({
       snapshotId,
@@ -453,7 +453,9 @@ export function useResearchCopilot(state: TerminalWorkspaceState) {
       pending.current = null;
       selectConversation(result);
       await reloadConversations();
+      return result;
     }
+    return null;
   };
   const send = async (text = draft) => {
     if (!conversation || !context || active || !text.trim()) return;

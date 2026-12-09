@@ -1,10 +1,22 @@
+import type {
+  IndicatorDefinition,
+  NativeCalculation,
+  NativeDrawing,
+  StudioConfiguration,
+} from "@/lib/indicator-studio/types";
 import type { ChartCandle, ChartZone } from "@/lib/charts/types";
 
 export const timeframes = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"] as const;
 export type Timeframe = (typeof timeframes)[number];
 export type ChartType = "candles" | "bars" | "line" | "area";
 export type DrawingTool =
-  "cursor" | "trendline" | "horizontal" | "rectangle" | "zone";
+  | "cursor"
+  | "trendline"
+  | "horizontal"
+  | "rectangle"
+  | "zone"
+  | "ruler"
+  | "text";
 export type Drawing = {
   id: string;
   tool: Exclude<DrawingTool, "cursor">;
@@ -66,6 +78,20 @@ export const defaultPreferences: WorkspacePreferences = {
 };
 export type TerminalChartHandle = { fit: () => void; screenshot: () => void };
 export type TerminalChartProps = {
+  nativeStudio?: {
+    configuration: StudioConfiguration;
+    definitions: IndicatorDefinition[];
+    response: NativeCalculation | null;
+    drawings: NativeDrawing[];
+    loading: boolean;
+    onInspect: (id: string) => void;
+    onCreate: (
+      tool: NativeDrawing["tool"],
+      points: NativeDrawing["points"],
+    ) => void;
+    onMove: (drawing: NativeDrawing, points: NativeDrawing["points"]) => void;
+    onPaneHeights: (heights: Map<string, number>) => void;
+  };
   candles: ChartCandle[];
   chartType: ChartType;
   theme: "dark" | "light";
@@ -93,6 +119,8 @@ export type TerminalChartProps = {
 
 export const toolNames: Record<DrawingTool, string> = {
   cursor: "Crosshair",
+  ruler: "Historical measurement ruler",
+  text: "Text annotation",
   trendline: "Trendline",
   horizontal: "Horizontal level",
   rectangle: "Rectangle",

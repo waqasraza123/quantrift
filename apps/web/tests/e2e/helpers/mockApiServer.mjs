@@ -59,6 +59,10 @@ async function handleRequest(request, response) {
     sendEmpty(response, 204);
     return;
   }
+  if (request.method === "GET" && url.pathname.endsWith("/indicator-studio/availability")) {
+    sendJson(response, 200, { enabled: false, version: "indicator_studio_v1", can_persist: false, can_save_observation: false, limits: { history: 3000, instances: 24, panes: 8, drawings: 200 } });
+    return;
+  }
   if (request.method === "POST" && url.pathname === "/__mock/scenario") {
     const body = await readJsonBody(request);
     scenario = typeof body.scenario === "string" ? body.scenario : "ready-overview";
@@ -944,7 +948,7 @@ function sendJson(response, status, payload) {
   response.writeHead(status, {
     "content-type": "application/json",
     "access-control-allow-origin": "*",
-    "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS",
+    "access-control-allow-methods": "GET,POST,PATCH,PUT,DELETE,OPTIONS",
     "access-control-allow-headers": "content-type,authorization,x-user-id,x-workspace-id",
   });
   response.end(JSON.stringify(payload));
@@ -953,7 +957,7 @@ function sendJson(response, status, payload) {
 function sendEmpty(response, status) {
   response.writeHead(status, {
     "access-control-allow-origin": "*",
-    "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS",
+    "access-control-allow-methods": "GET,POST,PATCH,PUT,DELETE,OPTIONS",
     "access-control-allow-headers": "content-type,authorization,x-user-id,x-workspace-id",
   });
   response.end();

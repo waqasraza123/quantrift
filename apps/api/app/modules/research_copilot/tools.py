@@ -28,6 +28,8 @@ from app.modules.research_copilot.schemas import (
     ToolRequest,
     ToolResult,
     SIMULATION_TOOLS,
+    NATIVE_TOOLS,
+    SCANNER_TOOLS,
 )
 
 AI_ARTIFACTS = {"assessment", "specialist", "review", "simulation_review"}
@@ -137,6 +139,24 @@ class ResearchToolRegistry:
                 identifier, self.context.selection.mode, self.context.evidence_cutoff
             )
             self.contexts[identifier] = base
+            if request.name in SCANNER_TOOLS or (
+                request.name == ToolName.EVIDENCE
+                and (request.arguments.evidence_id or "").startswith("scanner:")
+            ):
+                from app.modules.research_scanner.copilot import ScannerEvidenceReader
+
+                return await ScannerEvidenceReader(
+                    self.session, self.settings, self.context, self.user_id
+                ).invoke(request)
+            if request.name in NATIVE_TOOLS or (
+                request.name == ToolName.EVIDENCE
+                and (request.arguments.evidence_id or "").startswith("native:")
+            ):
+                from app.modules.indicator_studio.copilot import NativeEvidenceReader
+
+                return await NativeEvidenceReader(self.session, self.settings).invoke(
+                    request, snapshot, identifier, self.context
+                )
             if request.name == ToolName.COMPARE:
                 return await self.compare(request, identifier, snapshot, base)
             if request.name in {ToolName.ASSESSMENT, ToolName.SPECIALISTS, ToolName.CONTRARIAN}:

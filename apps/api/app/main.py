@@ -56,6 +56,9 @@ from app.modules.explanation_comparison.routes import router as explanation_comp
 from app.modules.explanations.routes import router as explanations_router
 from app.modules.futures_scanner.routes import router as futures_scanner_router
 from app.modules.futures_scanner.service import FuturesScanner
+from app.modules.research_scanner.routes import router as research_scanner_router
+from app.modules.indicator_studio.routes import router as indicator_studio_router
+from app.modules.indicator_studio.service import StudioRuntime
 from app.modules.imports.routes import router as imports_router
 from app.modules.intelligence_catalog.routes import router as intelligence_catalog_router
 from app.modules.intelligence_datasets.routes import router as intelligence_datasets_router
@@ -160,6 +163,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.logger = logging.getLogger(resolved_settings.service_name)
     app.state.rate_limiter = create_rate_limiter(resolved_settings)
     app.state.futures_scanner = FuturesScanner(resolved_settings)
+    app.state.indicator_studio = StudioRuntime(resolved_settings)
     app.state.chart_setup_semaphore = asyncio.Semaphore(
         resolved_settings.chart_setup_max_concurrency
     )
@@ -188,6 +192,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         starter_content_router,
         market_monitoring_router,
         futures_scanner_router,
+        indicator_studio_router,
+        research_scanner_router,
         market_research_router,
         historical_research_router,
         ai_research_router,

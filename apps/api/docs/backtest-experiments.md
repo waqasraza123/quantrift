@@ -747,3 +747,20 @@ DB/env isolation and queue lease/terminal persistence; they do not establish num
 security or end-to-end correctness. See the authoritative
 [release runbook and verification matrix](../../../docs/deployment.md#phase-7-release-runbook-and-readiness-record)
 for source defect references, environment observations, pending commands and controlled staging gates.
+
+## Native indicator overlays and saved evidence
+
+[Native Indicator Studio](native-indicator-studio.md) adds versioned evidence to existing immutable
+research observations and optional read-only Paper Lab overlays. Replay requests must match the owned
+run, pinned source/native timeframe and replay clock. Early warmup can remain unavailable; no unpinned
+higher-timeframe approximation is used. Existing Phase 3 cohort formulas and queue behavior remain
+unchanged; Studio does not automatically run experiments or evaluate native parameter grids.
+The feature is disabled by default and all integration/migration acceptance remains unverified.
+
+## Research digest integration
+
+Completed explicitly requested historical experiments enqueue optional private research notifications
+through the existing queue. Digest delivery does not repeat the experiment. Scanner findings use the
+existing read-only experiment compatibility checks at the selected historical cutoff; no experiment
+starts automatically. See [scheduled research](scheduled-research-scanner.md) for source status and
+deferred regression/migration commands. Paper Lab accounting and clock contracts are unchanged.

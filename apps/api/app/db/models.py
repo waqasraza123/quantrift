@@ -1,3 +1,8 @@
+from app.modules.research_scanner.models import (
+    HistoricalDiscoveryObservation,
+    ResearchDiscoveryRun,
+    ResearchSchedule,
+)
 from app.modules.paper_lab.models import (
     VirtualPortfolio,
     PaperSimulationRun,
@@ -11,6 +16,11 @@ from app.modules.paper_lab.models import (
 )
 from app.db.base import Base
 from app.modules.futures_scanner.models import FuturesScanRun
+from app.modules.indicator_studio.models import (
+    NativeChartDrawing,
+    NativeIndicatorProfile,
+    NativeStudioPreference,
+)
 from app.modules.billing.models import (
     BillingAccount,
     BillingCheckout,
@@ -263,6 +273,9 @@ from app.modules.workspaces.models import Workspace
 metadata = Base.metadata
 
 __all__ = [
+    "NativeChartDrawing",
+    "NativeIndicatorProfile",
+    "NativeStudioPreference",
     "FuturesScanRun",
     "VirtualPortfolio",
     "PaperSimulationRun",
@@ -481,5 +494,8 @@ __all__ = [
     "WorkspaceStarterContent",
     "WorkspaceSetupRun",
     "WorkspaceSetupStepResult",
+    "HistoricalDiscoveryObservation",
+    "ResearchDiscoveryRun",
+    "ResearchSchedule",
     "metadata",
 ]

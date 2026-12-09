@@ -716,3 +716,21 @@ DB/env isolation and queue lease/terminal persistence; they do not establish num
 security or end-to-end correctness. See the authoritative
 [release runbook and verification matrix](../../../docs/deployment.md#phase-7-release-runbook-and-readiness-record)
 for source defect references, environment observations, pending commands and controlled staging gates.
+
+## Native historical indicator evidence
+
+The [native Studio guide](native-indicator-studio.md) documents five new internal read-only Copilot
+tools for saved native definitions/readings/regimes/zones/confirmed observations. They recheck input
+revisions and use existing citation/numeric/mode validation; routine descriptions are deterministic.
+The UI explicitly prepares a separate saved context/question and does not automatically send paid
+requests or change an active answer. New native tools/references are denied by the external gateway.
+Native Studio remains disabled by default; no provider or runtime acceptance was executed.
+
+## Scanner evidence tools
+
+The historical research scanner adds internal `get_historical_scanner_observations` and
+`get_historical_scanner_digests` retrieval, plus exact `scanner:` reference resolution. These read
+owner-scoped persisted evidence inside the selected dataset/cutoff, omit notes and enforce row/byte
+budgets; they do not scan, assess, infer missing numbers or retrieve future outcomes. External gateways
+reject these tools/references. Deterministic discovery/digest explanations need no LLM. See
+[scheduled research](scheduled-research-scanner.md); this integration is not runtime-verified.

@@ -39,6 +39,13 @@ class Intent(StrEnum):
 
 
 class ToolName(StrEnum):
+    SCANNER_OBSERVATIONS = "get_historical_scanner_observations"
+    SCANNER_DIGESTS = "get_historical_scanner_digests"
+    NATIVE_DEFINITIONS = "get_native_indicator_definitions"
+    NATIVE_READINGS = "get_native_indicator_readings"
+    NATIVE_REGIMES = "get_native_historical_regimes"
+    NATIVE_ZONES = "get_native_price_zone_evidence"
+    NATIVE_STRUCTURE = "get_native_confirmed_observations"
     SNAPSHOT = "get_research_snapshot"
     STRUCTURE = "get_market_structure"
     MOMENTUM = "get_momentum_observations"
@@ -61,6 +68,19 @@ class ToolName(StrEnum):
     REVIEW = "get_decision_review"
     COSTS = "get_simulation_cost_breakdown"
     SIMULATION_COMPARISON = "compare_completed_simulations"
+
+
+SCANNER_TOOLS = frozenset({ToolName.SCANNER_OBSERVATIONS, ToolName.SCANNER_DIGESTS})
+
+NATIVE_TOOLS = frozenset(
+    {
+        ToolName.NATIVE_DEFINITIONS,
+        ToolName.NATIVE_READINGS,
+        ToolName.NATIVE_REGIMES,
+        ToolName.NATIVE_ZONES,
+        ToolName.NATIVE_STRUCTURE,
+    }
+)
 
 
 SIMULATION_TOOLS = frozenset(
@@ -88,6 +108,12 @@ SIMULATION_ARTIFACTS = frozenset(
 
 
 class ToolArguments(Contract):
+    discovery_run_id: UUID | None = None
+    discovery_observation_id: UUID | None = None
+    indicator_id: str | None = Field(
+        default=None, min_length=1, max_length=80, pattern=r"^[a-z][a-z0-9_]+$"
+    )
+    indicator_instance_id: UUID | None = None
     simulation_id: UUID | None = None
     other_simulation_id: UUID | None = None
     decision_id: UUID | None = None
@@ -109,6 +135,10 @@ class ToolRequest(Contract):
     @model_validator(mode="after")
     def approved_arguments(self) -> "ToolRequest":
         allowed = {"snapshot_id", "limit", "offset"}
+        if self.name in SCANNER_TOOLS:
+            allowed.update({"discovery_run_id", "discovery_observation_id"})
+        if self.name in NATIVE_TOOLS:
+            allowed.update({"indicator_instance_id", "indicator_id"})
         if self.name in SIMULATION_TOOLS:
             allowed.add("simulation_id")
             if self.name == ToolName.SIMULATION_COMPARISON:

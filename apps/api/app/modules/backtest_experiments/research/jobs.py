@@ -261,6 +261,12 @@ async def finish_statistics(
         "results": results,
     }
 
+    from app.modules.research_scanner.artifacts import enqueue_completion
+
+    await enqueue_completion(
+        service.session, service.settings, run.workspace_id, "experiment", run.id
+    )
+
 
 async def reconcile_exhausted_research_jobs(session: AsyncSession, settings: Settings) -> None:
     jobs = list(
