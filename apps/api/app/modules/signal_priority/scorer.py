@@ -383,7 +383,7 @@ def collect_penalties(
                     value,
                     safe_text(risk_note.message),
                     source="signal_risk_notes",
-                    code=risk_note.code,
+                    riskNoteCode=risk_note.code,
                 )
             )
     return penalties

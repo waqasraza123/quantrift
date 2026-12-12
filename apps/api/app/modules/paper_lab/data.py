@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import and_, or_, select
@@ -26,17 +27,18 @@ def candle_identity(row: Candle) -> str:
             "timestamp": row.timestamp.astimezone(UTC).isoformat(),
             "final": row.is_final,
             "values": [
-                (
-                    format(value, "f").rstrip("0").rstrip(".")
-                    if value.as_tuple().exponent < 0
-                    else format(value, "f")
-                )
-                if value is not None
-                else None
+                candle_value(value)
                 for value in (row.open, row.high, row.low, row.close, row.volume)
             ],
         }
     )
+
+
+def candle_value(value: Decimal | int | None) -> str | None:
+    if value is None:
+        return None
+    rendered = format(Decimal(value), "f")
+    return rendered.rstrip("0").rstrip(".") if "." in rendered else rendered
 
 
 async def window(
@@ -91,7 +93,8 @@ async def window(
         raise AppError(
             409,
             "paper_missing_history",
-            "A required finalized historical candle is missing; no virtual transaction was applied.",
+            "A required finalized historical candle is missing; "
+            "no virtual transaction was applied.",
         )
     if pinned:
         pins = (
@@ -112,6 +115,7 @@ async def window(
             raise AppError(
                 409,
                 "paper_changed_history",
-                "Historical inputs differ from the immutable dataset references. Restore original inputs or explicitly create a new simulation version.",
+                "Historical inputs differ from the immutable dataset references. "
+                "Restore original inputs or explicitly create a new simulation version.",
             )
     return indexed

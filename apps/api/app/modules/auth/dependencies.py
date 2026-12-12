@@ -21,6 +21,7 @@ from app.modules.auth.identity import (
 )
 from app.modules.auth.jwt import JwtVerifier
 from app.modules.auth.passwords import PasswordAuthService
+from app.modules.auth.schemas import IdentitySource
 from app.modules.auth.settings import AuthMode, auth_is_enforced, effective_auth_mode
 from app.modules.auth.workspace_context import resolve_request_workspace_id
 from app.modules.permissions.registry import Permission
@@ -143,11 +144,26 @@ async def resolve_identity_from_database(
     request: Request,
     required: bool,
 ) -> IdentityContext | None:
-    async for session in get_database_session():
+    cached = getattr(request.state, "auth_identity", None)
+    if isinstance(cached, IdentityContext):
+        return cached
+    settings = request.app.state.settings
+    mode = effective_auth_mode(settings)
+    if mode != AuthMode.DEV and not request_has_auth_candidate(request):
+        return None
+    if (
+        settings.auth_api_keys_enabled
+        and (
+            mode == AuthMode.API_KEY
+            or (mode == AuthMode.MIXED and not request.headers.get("authorization"))
+        )
+        and legacy_admin_header_is_valid(request)
+    ):
+        identity = IdentityContext(source=IdentitySource.LEGACY_ADMIN_API_KEY, admin=True)
+        request.state.auth_identity = identity
+        return identity
+    async with get_database_session(settings) as session:
         return await resolve_identity(request=request, session=session, required=required)
-    if required:
-        raise AppError(500, "database_session_unavailable", "Database session is unavailable")
-    return None
 
 
 async def resolve_identity(

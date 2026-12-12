@@ -240,6 +240,10 @@ async def test_both_horizons_reuse_hourly_bars_and_do_not_pad_lists(
     monkeypatch.setattr("app.modules.futures_scanner.service.utc_now", lambda: OBSERVED)
     calls: list[str] = []
     exchange, tickers, marks, books = quote_fixture()
+    assert isinstance(exchange, dict)
+    for rows in (exchange["symbols"], tickers, marks, books):
+        assert isinstance(rows, list)
+        rows.append({**rows[0], "symbol": "ETHUSDT"})
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/fapi/v1/klines":
@@ -271,13 +275,15 @@ async def test_both_horizons_reuse_hourly_bars_and_do_not_pad_lists(
         base_url="https://fapi.binance.com", transport=httpx.MockTransport(handler)
     ) as client:
         result, inputs = await FuturesScanner(Settings(_env_file=None)).collect(
-            FuturesProvider(client, 0), ScanRequest()
+            FuturesProvider(client, 0), ScanRequest(limit_per_side=1)
         )
-    assert sorted(calls) == ["1h", "4h", "5m"]
+    assert sorted(calls) == ["1h", "1h", "4h", "4h", "5m", "5m"]
+    assert set(inputs) == {"BTCUSDT"}
     assert len(inputs["BTCUSDT"]) == 3
     assert len(result.results) == 2
     assert all(len(horizon.longs) == 1 and not horizon.shorts for horizon in result.results)
-    assert all(horizon.evaluated_count == 1 for horizon in result.results)
+    assert all(horizon.evaluated_count == 2 for horizon in result.results)
+    assert all(horizon.qualified_long_count == 2 for horizon in result.results)
 
 
 async def test_deadline_returns_explicit_partial_coverage_and_cancels_pending_work(

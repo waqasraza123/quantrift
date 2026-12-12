@@ -28,14 +28,31 @@ class OperatorPlaybook(Base):
     __tablename__ = "operator_playbooks"
     __table_args__ = (
         CheckConstraint("priority >= 0", name="operator_playbooks_priority_non_negative"),
-        Index("uq_operator_playbooks_key_version", "key", "version", unique=True),
+        Index(
+            "uq_operator_playbooks_global_key_version",
+            "key",
+            "version",
+            unique=True,
+            postgresql_where=text("workspace_id IS NULL"),
+        ),
+        Index(
+            "uq_operator_playbooks_workspace_key_version",
+            "workspace_id",
+            "key",
+            "version",
+            unique=True,
+            postgresql_where=text("workspace_id IS NOT NULL"),
+        ),
         Index("ix_operator_playbooks_enabled", "is_enabled"),
     )
 
     id = uuid_primary_key()
-    key: Mapped[str] = mapped_column(String(80), nullable=False)
-    version: Mapped[str] = mapped_column(String(32), nullable=False)
-    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    workspace_id: Mapped[UUID | None] = mapped_column(
+        PostgresUUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=True
+    )
+    key: Mapped[str] = mapped_column(String(120), nullable=False)
+    version: Mapped[str] = mapped_column(String(40), nullable=False)
+    name: Mapped[str] = mapped_column(String(240), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     is_enabled: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("true")
@@ -79,7 +96,7 @@ class OperatorPlaybookEvaluation(Base):
         nullable=True,
     )
     status: Mapped[str] = mapped_column(String(32), nullable=False)
-    recommendation_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    recommendation_type: Mapped[str | None] = mapped_column(String(48), nullable=True)
     subject_type: Mapped[str] = mapped_column(String(48), nullable=False)
     subject_id: Mapped[UUID | None] = mapped_column(PostgresUUID(as_uuid=True), nullable=True)
     rationale: Mapped[str] = mapped_column(Text, nullable=False)

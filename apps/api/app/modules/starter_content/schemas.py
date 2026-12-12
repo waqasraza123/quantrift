@@ -1,11 +1,14 @@
 from typing import Literal
 from uuid import UUID
 
+from pydantic import Field
+
 from app.core.schemas import ApiSchema
 
 
 class StarterContentAction(ApiSchema):
     action: Literal["prepare", "disable"] = "prepare"
+    expected_step: int | None = Field(default=None, ge=0)
 
 
 class StarterContentRead(ApiSchema):

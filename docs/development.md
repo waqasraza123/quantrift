@@ -49,8 +49,12 @@ make seed
 ./scripts/dev-api.sh
 ```
 
-The script creates `apps/api/.venv`, installs `.[dev]`, copies `.env.example` to `.env` when
-missing, and starts Uvicorn with reload.
+The script uses Python 3.12 when creating `apps/api/.venv` if it is on PATH. It can reuse a healthy
+environment on Python 3.12 or newer. If the virtual environment is broken or the checkout moved,
+the script saves it under `apps/api/.venv-backups/` and builds a new one at the current path.
+It installs `.[dev]` on first setup and when `pyproject.toml` changes, and retries installation if
+Uvicorn is missing. It copies `.env.example` only when `.env` is missing and starts Uvicorn through
+the virtual environment's Python with reload.
 
 Run API checks:
 

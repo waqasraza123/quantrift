@@ -125,16 +125,10 @@ async def release_uncommitted_credits(session: AsyncSession) -> None:
     operation_ids: set[UUID] = session.info.pop("billing_deferred_credit_ids", set())
     if not operation_ids:
         return
-    async with AsyncSession(bind=session.bind, expire_on_commit=False) as ledger:
-        reserved = list((await ledger.scalars(select(BillingUsage.operation_id).where(
-            BillingUsage.operation_id.in_(operation_ids), BillingUsage.status == "reserved",
-        ))).all())
-    if not reserved:
-        return
     await session.rollback()
     async with AsyncSession(bind=session.bind, expire_on_commit=False) as ledger:
         await ledger.execute(update(BillingUsage).where(
-            BillingUsage.operation_id.in_(reserved), BillingUsage.status == "reserved",
+            BillingUsage.operation_id.in_(operation_ids), BillingUsage.status == "reserved",
         ).values(status="released"))
         await ledger.commit()
 

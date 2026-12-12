@@ -364,6 +364,7 @@ function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
         </select>
         <button
           className="qt-toolbar-button"
+          aria-label="Indicators"
           onClick={() =>
             setDialog(nativeActive ? "indicatorStudio" : "settings")
           }

@@ -28,6 +28,7 @@ from app.modules.futures_scanner.schemas import FuturesBar, ScanResult, SeriesRe
 from app.modules.symbols.models import Symbol
 
 InputSeries = dict[str, dict[str, list[FuturesBar]]]
+EVIDENCE_BATCH_SIZE = 1500
 
 
 def fingerprint(bars: list[FuturesBar]) -> str:
@@ -99,28 +100,33 @@ async def save_scan(
         for candidate in (*horizon.longs, *horizon.shorts)
     }
     symbols: dict[str, Symbol] = {}
-    for provider_symbol in sorted(series):
-        code = f"{provider_symbol}.P"
+    if series:
+        rows = [
+            {
+                "symbol": f"{symbol}.P",
+                "display_name": f"{symbol} Perpetual Futures",
+                "market_type": "crypto",
+                "base_asset": markets.get(symbol, symbol.removesuffix("USDT")),
+                "quote_asset": "USDT",
+                "price_precision": 10,
+                "quantity_precision": 10,
+                "is_active": True,
+            }
+            for symbol in sorted(series)
+        ]
         await session.execute(
-            insert(Symbol)
-            .values(
-                symbol=code,
-                display_name=f"{provider_symbol} Perpetual Futures",
-                market_type="crypto",
-                base_asset=markets.get(provider_symbol, provider_symbol.removesuffix("USDT")),
-                quote_asset="USDT",
-                price_precision=10,
-                quantity_precision=10,
-                is_active=True,
-            )
-            .on_conflict_do_nothing(index_elements=[Symbol.symbol])
+            insert(Symbol).values(rows).on_conflict_do_nothing(index_elements=[Symbol.symbol])
         )
-        symbol = await session.scalar(select(Symbol).where(Symbol.symbol == code))
+        loaded = await session.scalars(
+            select(Symbol).where(Symbol.symbol.in_([row["symbol"] for row in rows]))
+        )
+        symbols = {symbol.symbol.removesuffix(".P"): symbol for symbol in loaded}
+    for provider_symbol in series:
+        symbol = symbols.get(provider_symbol)
         if symbol is None or symbol.market_type != "crypto" or symbol.quote_asset != "USDT":
             raise AppError(
                 409, "futures_symbol_conflict", "A Futures symbol has incompatible metadata."
             )
-        symbols[provider_symbol] = symbol
     references: list[SeriesReference] = []
     candidates: list[CandleIngestionCandidate] = []
     for provider_symbol, frames in sorted(series.items()):
@@ -167,14 +173,14 @@ async def save_scan(
         session,
         workspace_id,
         CandleIngestionMode.BULK_DIRECT,
-        batch_size=500,
-        progress_every_rows=500,
+        batch_size=EVIDENCE_BATCH_SIZE,
+        progress_every_rows=len(candidates) + 1,
         copy_path_enabled=False,
         source_id=source_id,
     )
     repository = CandleBulkRepository(session)
-    for offset in range(0, len(candidates), 500):
-        batch = candidates[offset : offset + 500]
+    for offset in range(0, len(candidates), EVIDENCE_BATCH_SIZE):
+        batch = candidates[offset : offset + EVIDENCE_BATCH_SIZE]
         outcome = await repository.apply_candidates(batch, tracker.run.id)
         if outcome.counters.rows_conflicted:
             raise AppError(

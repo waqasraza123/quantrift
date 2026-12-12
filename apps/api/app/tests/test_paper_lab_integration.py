@@ -401,6 +401,7 @@ async def test_pause_cancel_and_lease_theft_cannot_apply_virtual_events(paper):
     await service.session.commit()
     with pytest.raises(AssessmentStopped):
         await handle_paper_replay(jobs[0], service.session, settings=service.settings)
+    await service.session.refresh(run)
     assert run.cash == 1000
     await service.command(
         run.id, Command(request_id=uuid4(), action="pause", expected_clock=run.replay_at)

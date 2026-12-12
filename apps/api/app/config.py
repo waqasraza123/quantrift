@@ -104,7 +104,7 @@ class Settings(BaseSettings):
     market_research_enabled: bool = False
     market_research_default_configuration_json: dict[str, object] = Field(default_factory=dict)
     binance_monitoring_enabled: bool = False
-    futures_scanner_enabled: bool = True
+    futures_scanner_enabled: bool = False
     scheduled_research_enabled: bool = False
     research_notifications_enabled: bool = False
     research_email_delivery_enabled: bool = False

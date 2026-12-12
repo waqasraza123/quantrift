@@ -114,7 +114,7 @@ class RedisRateLimiter:
 
 
 def create_rate_limiter(settings: Settings) -> RateLimiter:
-    if settings.redis_url is not None:
+    if settings.redis_url is not None and settings.redis_url.get_secret_value().strip():
         return RedisRateLimiter(settings.redis_url)
     return InMemoryRateLimiter()
 

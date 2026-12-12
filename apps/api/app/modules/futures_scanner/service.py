@@ -33,6 +33,7 @@ from app.modules.futures_scanner.schemas import (
 )
 
 HORIZON_FRAMES = {Horizon.INTRADAY: ("1h", "5m"), Horizon.SWING: ("4h", "1h")}
+PROVIDER_CONCURRENCY = 8
 
 
 class FuturesScanner:
@@ -55,44 +56,46 @@ class FuturesScanner:
             raise AppError(
                 429, "futures_scanner_busy", "A Futures scan is running. Try again shortly."
             )
-        async with self.lock:
-            async with httpx.AsyncClient(
-                base_url=self.settings.binance_futures_rest_base_url,
-                timeout=self.settings.futures_scanner_request_timeout_seconds,
-                limits=httpx.Limits(max_connections=4, max_keepalive_connections=4),
-                follow_redirects=False,
-                headers={"User-Agent": "QuantRift-FuturesScanner/1"},
-            ) as client:
-                provider = FuturesProvider(
-                    client, self.settings.futures_scanner_request_interval_seconds
-                )
+        async with self.lock, httpx.AsyncClient(
+            base_url=self.settings.binance_futures_rest_base_url,
+            timeout=self.settings.futures_scanner_request_timeout_seconds,
+            limits=httpx.Limits(
+                max_connections=PROVIDER_CONCURRENCY,
+                max_keepalive_connections=PROVIDER_CONCURRENCY,
+            ),
+            follow_redirects=False,
+            headers={"User-Agent": "QuantRift-FuturesScanner/1"},
+        ) as client:
+            provider = FuturesProvider(
+                client, self.settings.futures_scanner_request_interval_seconds
+            )
+            try:
+                result, series = await self.collect(provider, request)
                 try:
-                    result, series = await self.collect(provider, request)
-                    try:
-                        async with asyncio.timeout(
-                            self.settings.futures_scanner_storage_timeout_seconds
-                        ):
-                            stored = await save_scan(session, workspace_id, result, series)
-                            await session.commit()
-                            return stored
-                    except TimeoutError as exc:
-                        await session.rollback()
-                        raise AppError(
-                            504,
-                            "futures_storage_timeout",
-                            "Saving Futures evidence timed out. No shortlist was published.",
-                        ) from exc
-                    except BaseException:
-                        await session.rollback()
-                        raise
-                except AppError:
-                    if provider.blocked:
-                        self.cooldown_until = time.monotonic() + provider.cooldown_seconds
-                    raise
-                except (InvalidMarketData, ValidationError) as exc:
+                    async with asyncio.timeout(
+                        self.settings.futures_scanner_storage_timeout_seconds
+                    ):
+                        stored = await save_scan(session, workspace_id, result, series)
+                        await session.commit()
+                        return stored
+                except TimeoutError as exc:
+                    await session.rollback()
                     raise AppError(
-                        502, "invalid_futures_data", "Binance Futures returned invalid market data."
+                        504,
+                        "futures_storage_timeout",
+                        "Saving Futures evidence timed out. No shortlist was published.",
                     ) from exc
+                except BaseException:
+                    await session.rollback()
+                    raise
+            except AppError:
+                if provider.blocked:
+                    self.cooldown_until = time.monotonic() + provider.cooldown_seconds
+                raise
+            except (InvalidMarketData, ValidationError) as exc:
+                raise AppError(
+                    502, "invalid_futures_data", "Binance Futures returned invalid market data."
+                ) from exc
 
     async def collect(
         self, provider: FuturesProvider, request: ScanRequest
@@ -133,13 +136,13 @@ class FuturesScanner:
                     utc_now(),
                     self.settings.futures_scanner_quote_max_age_seconds,
                 )
-                semaphore = asyncio.Semaphore(4)
+                semaphore = asyncio.Semaphore(PROVIDER_CONCURRENCY)
+                frames = sorted(
+                    {frame for horizon in horizons for frame in HORIZON_FRAMES[horizon]}
+                )
 
                 async def evaluate(market: FuturesMarket) -> None:
                     async with semaphore:
-                        frames = sorted(
-                            {frame for horizon in horizons for frame in HORIZON_FRAMES[horizon]}
-                        )
                         bars: dict[str, list[FuturesBar]] = {}
                         errors: dict[str, str] = {}
                         for frame in frames:
@@ -245,15 +248,17 @@ class FuturesScanner:
                 )
             )
         warnings = [
-            "Ranked within the selected liquidity-filtered Futures universe, not every Binance contract.",
-            "Scores describe a versioned trend heuristic, not win probabilities or expected returns.",
-            "Quotes and funding are live observations; candle features use finalized bars at the scan cutoff.",
-            "Funding intervals vary by contract; reported rates are not annualized or assumed to be 8-hour rates.",
+            "Ranked within the selected liquidity-filtered Futures universe.",
+            "Scores describe a versioned trend heuristic.",
+            "Quotes and funding are live observations. "
+            "Candle features use finalized bars at the scan cutoff.",
+            "Funding intervals vary by contract. The scan uses Binance's reported rate.",
             "Fewer candidates are returned when fewer setups qualify. No orders are placed.",
+            "Saved candle evidence covers the candidates shown in the shortlist.",
         ]
         if timed_out:
             warnings.append(
-                "Partial scan: the deadline was reached; unevaluated contracts are listed in exclusions."
+                "Partial scan: the deadline was reached. See exclusions for unevaluated contracts."
             )
         if not markets:
             warnings.append("No contracts passed the configured universe filters.")
@@ -270,6 +275,12 @@ class FuturesScanner:
                 "futures_snapshot_expired",
                 "Market quotes expired during the scan. Please retry.",
             )
+        shortlist_series: InputSeries = {}
+        for horizon_result in results:
+            for candidate in (*horizon_result.longs, *horizon_result.shorts):
+                windows = shortlist_series.setdefault(candidate.symbol, {})
+                for frame in HORIZON_FRAMES[horizon_result.horizon]:
+                    windows[frame] = input_series[candidate.symbol][frame]
         return ScanResult(
             scan_id=str(uuid4()),
             started_at=started,
@@ -284,4 +295,4 @@ class FuturesScanner:
             universe_exclusions=exclusions,
             results=results,
             warnings=warnings,
-        ), input_series
+        ), shortlist_series

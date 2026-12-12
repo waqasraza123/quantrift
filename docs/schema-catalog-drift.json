@@ -1,0 +1,4569 @@
+{
+  "local_head_to_orm": {
+    "alembic_version": {
+      "missing_from": "after"
+    },
+    "analysis_reproducibility_manifests": {
+      "constraints": {
+        "ck_analysis_reproducibility_manifests_replay_support_allowed": {
+          "same_definition_named": "ck_analysis_reproducibility_manifests_analysis_reproduc_09f6"
+        }
+      }
+    },
+    "artifact_invalidation_events": {
+      "constraints": {
+        "ck_artifact_invalidation_events_reason_allowed": {
+          "same_definition_named": "ck_artifact_invalidation_events_artifact_invalidation_e_ed31"
+        },
+        "fk_artifact_invalidations_source_artifact": {
+          "same_definition_named": "fk_artifact_invalidation_events_source_artifact_record__2457"
+        }
+      }
+    },
+    "artifact_invalidation_items": {
+      "constraints": {
+        "fk_artifact_invalidation_items_artifact": {
+          "same_definition_named": "fk_artifact_invalidation_items_artifact_record_id_intel_5869"
+        },
+        "fk_artifact_invalidation_items_event": {
+          "same_definition_named": "fk_artifact_invalidation_items_invalidation_event_id_ar_997d"
+        }
+      }
+    },
+    "auth_api_keys": {
+      "columns": {
+        "scopes_json": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          },
+          "before": {
+            "default": "'[]'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        }
+      }
+    },
+    "auth_identities": {
+      "columns": {
+        "metadata_json": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          },
+          "before": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        }
+      }
+    },
+    "billing_rollouts": {
+      "columns": {
+        "activated_at": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "timestamp with time zone"
+          },
+          "before": {
+            "default": "now()",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "timestamp with time zone"
+          }
+        }
+      }
+    },
+    "billing_usage": {
+      "columns": {
+        "reserved_until": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "timestamp with time zone"
+          },
+          "before": {
+            "default": "now()",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "timestamp with time zone"
+          }
+        }
+      }
+    },
+    "candle_aggregation_runs": {
+      "constraints": {
+        "ck_candle_aggregation_runs_ck_candle_aggregation_runs_a_f027": {
+          "same_definition_named": "ck_candle_aggregation_runs_available_base_candle_count__bca6"
+        },
+        "ck_candle_aggregation_runs_ck_candle_aggregation_runs_c_8fc8": {
+          "same_definition_named": "ck_candle_aggregation_runs_candle_aggregation_run_statu_3678"
+        },
+        "ck_candle_aggregation_runs_ck_candle_aggregation_runs_e_16e3": {
+          "same_definition_named": "ck_candle_aggregation_runs_expected_base_candle_count_n_a0a9"
+        },
+        "ck_candle_aggregation_runs_ck_candle_aggregation_runs_i_79c5": {
+          "same_definition_named": "ck_candle_aggregation_runs_incomplete_window_count_non_negative"
+        },
+        "ck_candle_aggregation_runs_ck_candle_aggregation_runs_p_d66a": {
+          "same_definition_named": "ck_candle_aggregation_runs_produced_candle_count_non_negative"
+        },
+        "ck_candle_aggregation_runs_ck_candle_aggregation_runs_s_bbd1": {
+          "same_definition_named": "ck_candle_aggregation_runs_skipped_candle_count_non_negative"
+        }
+      }
+    },
+    "data_quality_findings": {
+      "columns": {
+        "expected_value": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(250)"
+          }
+        },
+        "live_subscription_id": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "uuid"
+          }
+        },
+        "observed_value": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(250)"
+          }
+        },
+        "source_id": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "uuid"
+          }
+        },
+        "symbol_id": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "uuid"
+          }
+        },
+        "timeframe": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(16)"
+          }
+        },
+        "timestamp": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "timestamp with time zone"
+          }
+        }
+      },
+      "constraints": {
+        "ck_data_quality_findings_finding_type_allowed": {
+          "before": {
+            "definition": "CHECK (((finding_type)::text = ANY ((ARRAY['missing_candles'::character varying, 'duplicate_candles'::character varying, 'conflicting_final_candle'::character varying, 'partial_after_final'::character varying, 'timestamp_misalignment'::character varying, 'stale_live_feed'::character varying, 'outlier_range'::character varying, 'zero_volume'::character varying, 'invalid_price_gap'::character varying, 'low_completeness'::character varying, 'source_inconsistency'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_data_quality_findings_severity_allowed": {
+          "same_definition_named": "ck_data_quality_findings_data_quality_findings_severity_allowed"
+        },
+        "fk_data_quality_findings_live_subscription_id_live_feed_cd49": {
+          "before": {
+            "definition": "FOREIGN KEY (live_subscription_id) REFERENCES live_feed_subscriptions(id) ON DELETE SET NULL",
+            "kind": "f",
+            "validated": true
+          }
+        },
+        "fk_data_quality_findings_source_id_data_sources": {
+          "before": {
+            "definition": "FOREIGN KEY (source_id) REFERENCES data_sources(id) ON DELETE SET NULL",
+            "kind": "f",
+            "validated": true
+          }
+        },
+        "fk_data_quality_findings_symbol_id_symbols": {
+          "before": {
+            "definition": "FOREIGN KEY (symbol_id) REFERENCES symbols(id) ON DELETE SET NULL",
+            "kind": "f",
+            "validated": true
+          }
+        }
+      },
+      "indexes": {
+        "ix_data_quality_findings_finding_type": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_data_quality_findings_finding_type ON public.data_quality_findings USING btree (finding_type)",
+            "valid": true
+          }
+        },
+        "ix_data_quality_findings_symbol_timeframe_timestamp": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_data_quality_findings_symbol_timeframe_timestamp ON public.data_quality_findings USING btree (symbol_id, timeframe, \"timestamp\")",
+            "valid": true
+          }
+        },
+        "ix_data_quality_findings_type_severity": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_data_quality_findings_type_severity ON public.data_quality_findings USING btree (finding_type, severity)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "data_quality_runs": {
+      "columns": {
+        "checked_candle_count": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "metadata_json": {
+          "before": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "summary": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(1000)"
+          }
+        }
+      },
+      "constraints": {
+        "ck_data_quality_runs_data_quality_runs_quality_label_allowed": {
+          "after": {
+            "definition": "CHECK (((quality_label)::text = ANY ((ARRAY['strong'::character varying, 'acceptable'::character varying, 'degraded'::character varying, 'poor'::character varying, 'insufficient_data'::character varying, 'insufficient'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_data_quality_runs_data_quality_runs_status_allowed": {
+          "after": {
+            "definition": "CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'completed'::character varying, 'completed_with_warnings'::character varying, 'failed'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_data_quality_runs_quality_label_allowed": {
+          "before": {
+            "definition": "CHECK (((quality_label)::text = ANY ((ARRAY['strong'::character varying, 'acceptable'::character varying, 'degraded'::character varying, 'poor'::character varying, 'insufficient'::character varying, 'insufficient_data'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_data_quality_runs_quality_score_range": {
+          "same_definition_named": "ck_data_quality_runs_data_quality_runs_quality_score_range"
+        },
+        "ck_data_quality_runs_scope_type_allowed": {
+          "same_definition_named": "ck_data_quality_runs_data_quality_runs_scope_type_allowed"
+        },
+        "ck_data_quality_runs_status_allowed": {
+          "before": {
+            "definition": "CHECK (((status)::text = ANY ((ARRAY['completed'::character varying, 'completed_with_warnings'::character varying, 'failed'::character varying, 'pending'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        }
+      },
+      "indexes": {
+        "ix_data_quality_runs_symbol_timeframe": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_data_quality_runs_symbol_timeframe ON public.data_quality_runs USING btree (symbol_id, timeframe)",
+            "valid": true
+          }
+        },
+        "ix_data_quality_runs_workspace_created_at": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_data_quality_runs_workspace_created_at ON public.data_quality_runs USING btree (workspace_id, created_at)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "data_sources": {
+      "constraints": {
+        "fk_data_sources_credential_ref_id": {
+          "same_definition_named": "fk_data_sources_credential_ref_id_provider_credential_refs"
+        }
+      },
+      "indexes": {
+        "ix_data_sources_credential_ref_id": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_data_sources_credential_ref_id ON public.data_sources USING btree (credential_ref_id)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "derived_candle_lineage": {
+      "constraints": {
+        "ck_derived_candle_lineage_ck_derived_candle_lineage_der_8438": {
+          "same_definition_named": "ck_derived_candle_lineage_derived_completeness_score_range"
+        },
+        "ck_derived_candle_lineage_ck_derived_candle_lineage_der_a2db": {
+          "same_definition_named": "ck_derived_candle_lineage_derived_expected_base_count_n_ec19"
+        },
+        "ck_derived_candle_lineage_ck_derived_candle_lineage_der_ab34": {
+          "same_definition_named": "ck_derived_candle_lineage_derived_actual_base_count_non_c289"
+        }
+      }
+    },
+    "historical_discovery_observations": {
+      "columns": {
+        "notes": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "text"
+          },
+          "before": {
+            "default": "''::text",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "text"
+          }
+        },
+        "saved": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "boolean"
+          },
+          "before": {
+            "default": "false",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "historical_discovery_runs": {
+      "columns": {
+        "coverage_json": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          },
+          "before": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "cursor": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          },
+          "before": {
+            "default": "0",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        },
+        "digest_json": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          },
+          "before": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "status": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(24)"
+          },
+          "before": {
+            "default": "'pending'::character varying",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(24)"
+          }
+        }
+      }
+    },
+    "historical_portfolio_valuations": {
+      "constraints": {
+        "historical_portfolio_valuations_pkey": {
+          "same_definition_named": "pk_historical_portfolio_valuations"
+        },
+        "historical_portfolio_valuations_run_id_workspace_id_fkey": {
+          "same_definition_named": "fk_historical_portfolio_valuations_run_id_paper_simulation_runs"
+        }
+      }
+    },
+    "historical_research_schedules": {
+      "columns": {
+        "enabled": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "boolean"
+          },
+          "before": {
+            "default": "false",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "boolean"
+          }
+        },
+        "revision": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          },
+          "before": {
+            "default": "1",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "hypothetical_decisions": {
+      "constraints": {
+        "hypothetical_decisions_assessment_id_workspace_id_fkey": {
+          "same_definition_named": "fk_hypothetical_decisions_assessment_id_research_assessments"
+        },
+        "hypothetical_decisions_correction_of_workspace_id_fkey": {
+          "same_definition_named": "fk_hypothetical_decisions_correction_of_hypothetical_decisions"
+        },
+        "hypothetical_decisions_experiment_id_workspace_id_fkey": {
+          "same_definition_named": "fk_hypothetical_decisions_experiment_id_backtest_experi_7b03"
+        },
+        "hypothetical_decisions_journal_entry_id_fkey": {
+          "same_definition_named": "fk_hypothetical_decisions_journal_entry_id_journal_entries"
+        },
+        "hypothetical_decisions_paper_plan_id_fkey": {
+          "same_definition_named": "fk_hypothetical_decisions_paper_plan_id_trade_agent_plans"
+        },
+        "hypothetical_decisions_pkey": {
+          "same_definition_named": "pk_hypothetical_decisions"
+        },
+        "hypothetical_decisions_run_id_workspace_id_fkey": {
+          "same_definition_named": "fk_hypothetical_decisions_run_id_paper_simulation_runs"
+        },
+        "hypothetical_decisions_snapshot_id_workspace_id_fkey": {
+          "same_definition_named": "fk_hypothetical_decisions_snapshot_id_market_research_snapshots"
+        },
+        "hypothetical_decisions_symbol_id_fkey": {
+          "same_definition_named": "fk_hypothetical_decisions_symbol_id_symbols"
+        },
+        "paper_decision_valid": {
+          "same_definition_named": "ck_hypothetical_decisions_paper_decision_valid"
+        }
+      }
+    },
+    "intelligence_artifact_dependencies": {
+      "constraints": {
+        "ck_intelligence_artifact_dependencies_relationship_allowed": {
+          "same_definition_named": "ck_intelligence_artifact_dependencies_intelligence_arti_a86b"
+        },
+        "fk_artifact_dependencies_source_artifact": {
+          "same_definition_named": "fk_intelligence_artifact_dependencies_source_artifact_r_6db4"
+        },
+        "fk_artifact_dependencies_target_artifact": {
+          "same_definition_named": "fk_intelligence_artifact_dependencies_target_artifact_r_4cad"
+        }
+      }
+    },
+    "intelligence_artifacts": {
+      "constraints": {
+        "ck_intelligence_artifacts_ck_intelligence_artifacts_int_0a6d": {
+          "same_definition_named": "ck_intelligence_artifacts_intelligence_artifact_type_allowed"
+        },
+        "ck_intelligence_artifacts_ck_intelligence_artifacts_int_7e61": {
+          "same_definition_named": "ck_intelligence_artifacts_intelligence_artifact_status_allowed"
+        }
+      }
+    },
+    "intelligence_dataset_export_items": {
+      "columns": {
+        "record_json": {
+          "before": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "record_key": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(240)"
+          }
+        },
+        "redaction_warnings_json": {
+          "before": {
+            "default": "'[]'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "source_id": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "uuid"
+          }
+        },
+        "source_type": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(32)"
+          }
+        }
+      },
+      "constraints": {
+        "ck_intelligence_dataset_export_items_intelligence_datas_5816": {
+          "before": {
+            "definition": "CHECK (((source_type)::text = ANY ((ARRAY['signal'::character varying, 'analysis_run'::character varying, 'outcome'::character varying, 'reasoning_run'::character varying, 'quality_run'::character varying, 'screenshot_decision'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_intelligence_dataset_export_items_sequence_positive": {
+          "same_definition_named": "ck_intelligence_dataset_export_items_intelligence_datas_5b25"
+        }
+      },
+      "indexes": {
+        "ix_intelligence_dataset_export_items_source_type_source_id": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_intelligence_dataset_export_items_source_type_source_id ON public.intelligence_dataset_export_items USING btree (source_type, source_id)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "intelligence_dataset_exports": {
+      "columns": {
+        "content_json": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "jsonb"
+          }
+        },
+        "dataset_type": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(40)"
+          }
+        },
+        "description": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "text"
+          }
+        },
+        "manifest_json": {
+          "before": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "name": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(160)"
+          }
+        },
+        "record_count": {
+          "before": {
+            "default": "0",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        },
+        "storage_mode": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(32)"
+          }
+        }
+      },
+      "constraints": {
+        "ck_intelligence_dataset_exports_counts_allowed": {
+          "same_definition_named": "ck_intelligence_dataset_exports_intelligence_dataset_ex_7a63"
+        },
+        "ck_intelligence_dataset_exports_format_allowed": {
+          "same_definition_named": "ck_intelligence_dataset_exports_intelligence_dataset_ex_210c"
+        },
+        "ck_intelligence_dataset_exports_intelligence_dataset_ex_2aad": {
+          "before": {
+            "definition": "CHECK (((storage_mode)::text = ANY ((ARRAY['inline_json'::character varying, 'manifest_only'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_intelligence_dataset_exports_intelligence_dataset_ex_3247": {
+          "before": {
+            "definition": "CHECK (((dataset_type)::text = ANY ((ARRAY['signal_supervision'::character varying, 'outcome_evaluation'::character varying, 'reasoning_grounding'::character varying, 'quality_review'::character varying, 'screenshot_review'::character varying, 'mixed_intelligence'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_intelligence_dataset_exports_intelligence_dataset_ex_cfd8": {
+          "before": {
+            "definition": "CHECK ((record_count >= 0))",
+            "kind": "c",
+            "validated": true
+          }
+        }
+      },
+      "indexes": {
+        "ix_intelligence_dataset_exports_dataset_type_status": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_intelligence_dataset_exports_dataset_type_status ON public.intelligence_dataset_exports USING btree (dataset_type, status)",
+            "valid": true
+          }
+        },
+        "ix_intelligence_dataset_exports_workspace_created": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_intelligence_dataset_exports_workspace_created ON public.intelligence_dataset_exports USING btree (workspace_id, created_at)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "job_queue_items": {
+      "indexes": {
+        "uq_job_queue_items_global_idempotency_key": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE UNIQUE INDEX uq_job_queue_items_global_idempotency_key ON public.job_queue_items USING btree (idempotency_key) WHERE ((workspace_id IS NULL) AND (idempotency_key IS NOT NULL))",
+            "valid": true
+          }
+        },
+        "uq_job_queue_items_workspace_idempotency_key": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE UNIQUE INDEX uq_job_queue_items_workspace_idempotency_key ON public.job_queue_items USING btree (workspace_id, idempotency_key) WHERE ((workspace_id IS NOT NULL) AND (idempotency_key IS NOT NULL))",
+            "valid": true
+          }
+        }
+      }
+    },
+    "live_feed_subscriptions": {
+      "constraints": {
+        "fk_live_feed_subscriptions_credential_ref_id": {
+          "same_definition_named": "fk_live_feed_subscriptions_credential_ref_id_provider_c_5734"
+        }
+      },
+      "indexes": {
+        "ix_live_feed_subscriptions_credential_ref_id": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_live_feed_subscriptions_credential_ref_id ON public.live_feed_subscriptions USING btree (credential_ref_id)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "market_regime_contexts": {
+      "constraints": {
+        "ck_market_regime_contexts_ck_market_regime_contexts_mar_0ca2": {
+          "same_definition_named": "ck_market_regime_contexts_market_regime_confidence_score_range"
+        },
+        "ck_market_regime_contexts_ck_market_regime_contexts_mar_186e": {
+          "same_definition_named": "ck_market_regime_contexts_market_regime_trend_allowed"
+        },
+        "ck_market_regime_contexts_ck_market_regime_contexts_mar_7960": {
+          "same_definition_named": "ck_market_regime_contexts_market_regime_volatility_allowed"
+        },
+        "ck_market_regime_contexts_ck_market_regime_contexts_mar_8fd8": {
+          "same_definition_named": "ck_market_regime_contexts_market_regime_confidence_labe_178d"
+        },
+        "ck_market_regime_contexts_ck_market_regime_contexts_mar_9fa5": {
+          "same_definition_named": "ck_market_regime_contexts_market_regime_range_allowed"
+        },
+        "ck_market_regime_contexts_ck_market_regime_contexts_mar_a64b": {
+          "same_definition_named": "ck_market_regime_contexts_market_regime_data_quality_allowed"
+        }
+      }
+    },
+    "market_session_contexts": {
+      "columns": {
+        "is_market_open": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "boolean"
+          }
+        },
+        "is_weekend": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "boolean"
+          }
+        },
+        "market_type": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(32)"
+          }
+        },
+        "metadata_json": {
+          "before": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "overlap_label": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(40)"
+          }
+        },
+        "reference_time": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "timestamp with time zone"
+          }
+        },
+        "session_region": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(16)"
+          }
+        },
+        "summary": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "text"
+          }
+        },
+        "timezone": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(64)"
+          }
+        }
+      },
+      "constraints": {
+        "ck_market_session_contexts_market_session_contexts_mark_5017": {
+          "before": {
+            "definition": "CHECK (((market_type)::text = ANY ((ARRAY['forex'::character varying, 'crypto'::character varying, 'stock'::character varying, 'index'::character varying, 'commodity'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_market_session_contexts_market_session_contexts_sess_3f93": {
+          "before": {
+            "definition": "CHECK (((session_region)::text = ANY ((ARRAY['asia'::character varying, 'europe'::character varying, 'us'::character varying, 'global'::character varying, 'crypto'::character varying, 'unknown'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "uq_market_session_contexts_analysis_run_version": {
+          "before": {
+            "definition": "UNIQUE (analysis_run_id, session_version)",
+            "kind": "u",
+            "validated": true
+          }
+        }
+      },
+      "indexes": {
+        "ix_market_session_contexts_market_type": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_market_session_contexts_market_type ON public.market_session_contexts USING btree (market_type)",
+            "valid": true
+          }
+        },
+        "ix_market_session_contexts_session_label": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_market_session_contexts_session_label ON public.market_session_contexts USING btree (session_label)",
+            "valid": true
+          }
+        },
+        "ix_market_session_contexts_workspace_symbol_timeframe": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_market_session_contexts_workspace_symbol_timeframe ON public.market_session_contexts USING btree (workspace_id, symbol_id, timeframe)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "multi_timeframe_contexts": {
+      "constraints": {
+        "ck_multi_timeframe_contexts_ck_multi_timeframe_contexts_054c": {
+          "same_definition_named": "ck_multi_timeframe_contexts_multi_timeframe_volatility__df73"
+        },
+        "ck_multi_timeframe_contexts_ck_multi_timeframe_contexts_2415": {
+          "same_definition_named": "ck_multi_timeframe_contexts_multi_timeframe_agreement_s_bc17"
+        },
+        "ck_multi_timeframe_contexts_ck_multi_timeframe_contexts_2afc": {
+          "same_definition_named": "ck_multi_timeframe_contexts_multi_timeframe_trend_align_b302"
+        },
+        "ck_multi_timeframe_contexts_ck_multi_timeframe_contexts_62f1": {
+          "same_definition_named": "ck_multi_timeframe_contexts_multi_timeframe_agreement_l_1de1"
+        },
+        "ck_multi_timeframe_contexts_ck_multi_timeframe_contexts_b2a1": {
+          "same_definition_named": "ck_multi_timeframe_contexts_multi_timeframe_range_align_dfdc"
+        }
+      }
+    },
+    "native_chart_drawings": {
+      "columns": {
+        "deleted": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "boolean"
+          },
+          "before": {
+            "default": "false",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "boolean"
+          }
+        },
+        "revision": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          },
+          "before": {
+            "default": "1",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "native_indicator_profiles": {
+      "columns": {
+        "revision": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          },
+          "before": {
+            "default": "1",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "native_studio_preferences": {
+      "columns": {
+        "revision": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          },
+          "before": {
+            "default": "1",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "notification_channels": {
+      "constraints": {
+        "fk_notification_channels_credential_ref_id": {
+          "same_definition_named": "fk_notification_channels_credential_ref_id_provider_cre_344e"
+        }
+      },
+      "indexes": {
+        "ix_notification_channels_credential_ref_id": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_notification_channels_credential_ref_id ON public.notification_channels USING btree (credential_ref_id)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "operator_playbook_evaluations": {
+      "columns": {
+        "evidence_json": {
+          "before": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "matched": {
+          "before": {
+            "default": "false",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "boolean"
+          }
+        },
+        "playbook_key": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(120)"
+          }
+        },
+        "playbook_version": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(40)"
+          }
+        },
+        "recommended_actions_json": {
+          "before": {
+            "default": "'[]'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "severity": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(16)"
+          }
+        },
+        "source_id": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "uuid"
+          }
+        },
+        "source_type": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(32)"
+          }
+        },
+        "summary": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "text"
+          }
+        },
+        "title": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(240)"
+          }
+        },
+        "updated_at": {
+          "before": {
+            "default": "now()",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "timestamp with time zone"
+          }
+        }
+      },
+      "constraints": {
+        "ck_operator_playbook_evaluations_operator_playbook_eval_cd99": {
+          "before": {
+            "definition": "CHECK (((severity)::text = ANY ((ARRAY['info'::character varying, 'low'::character varying, 'medium'::character varying, 'high'::character varying, 'critical'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_operator_playbook_evaluations_operator_playbook_eval_d3c6": {
+          "before": {
+            "definition": "CHECK (((source_type)::text = ANY ((ARRAY['signal'::character varying, 'analysis_run'::character varying, 'quality_run'::character varying, 'readiness_assessment'::character varying, 'outcome'::character varying, 'reasoning_run'::character varying, 'chart_screenshot_run'::character varying, 'action_plan'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_operator_playbook_evaluations_recommendation_allowed": {
+          "same_definition_named": "ck_operator_playbook_evaluations_operator_playbook_eval_1060"
+        },
+        "ck_operator_playbook_evaluations_status_allowed": {
+          "same_definition_named": "ck_operator_playbook_evaluations_operator_playbook_eval_5b30"
+        },
+        "uq_operator_playbook_evaluations_playbook_source": {
+          "before": {
+            "definition": "UNIQUE (playbook_key, playbook_version, source_type, source_id)",
+            "kind": "u",
+            "validated": true
+          }
+        }
+      },
+      "indexes": {
+        "ix_operator_playbook_evaluations_matched_severity": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_operator_playbook_evaluations_matched_severity ON public.operator_playbook_evaluations USING btree (matched, severity)",
+            "valid": true
+          }
+        },
+        "ix_operator_playbook_evaluations_source": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_operator_playbook_evaluations_source ON public.operator_playbook_evaluations USING btree (source_type, source_id)",
+            "valid": true
+          }
+        },
+        "ix_operator_playbook_evaluations_workspace_playbook": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_operator_playbook_evaluations_workspace_playbook ON public.operator_playbook_evaluations USING btree (workspace_id, playbook_key)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "operator_playbooks": {
+      "columns": {
+        "is_active": {
+          "before": {
+            "default": "true",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "boolean"
+          }
+        },
+        "metadata_json": {
+          "before": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "recommended_actions_json": {
+          "before": {
+            "default": "'[]'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "severity": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(16)"
+          }
+        },
+        "trigger_rules_json": {
+          "before": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        }
+      },
+      "constraints": {
+        "ck_operator_playbooks_operator_playbooks_severity_allowed": {
+          "before": {
+            "definition": "CHECK (((severity)::text = ANY ((ARRAY['info'::character varying, 'low'::character varying, 'medium'::character varying, 'high'::character varying, 'critical'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_operator_playbooks_priority_non_negative": {
+          "same_definition_named": "ck_operator_playbooks_operator_playbooks_priority_non_negative"
+        }
+      },
+      "indexes": {
+        "ix_operator_playbooks_active": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_operator_playbooks_active ON public.operator_playbooks USING btree (is_active)",
+            "valid": true
+          }
+        },
+        "ix_operator_playbooks_key": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_operator_playbooks_key ON public.operator_playbooks USING btree (key)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "paper_candle_references": {
+      "constraints": {
+        "paper_candle_references_candle_id_fkey": {
+          "same_definition_named": "fk_paper_candle_references_candle_id_candles"
+        },
+        "paper_candle_references_pkey": {
+          "same_definition_named": "pk_paper_candle_references"
+        },
+        "paper_candle_references_run_id_workspace_id_fkey": {
+          "same_definition_named": "fk_paper_candle_references_run_id_paper_simulation_runs"
+        },
+        "paper_candle_references_symbol_id_fkey": {
+          "same_definition_named": "fk_paper_candle_references_symbol_id_symbols"
+        }
+      }
+    },
+    "paper_decision_reviews": {
+      "constraints": {
+        "paper_decision_reviews_decision_id_workspace_id_fkey": {
+          "same_definition_named": "fk_paper_decision_reviews_decision_id_hypothetical_decisions"
+        },
+        "paper_decision_reviews_journal_review_id_fkey": {
+          "same_definition_named": "fk_paper_decision_reviews_journal_review_id_journal_ent_1113"
+        },
+        "paper_decision_reviews_later_snapshot_id_workspace_id_fkey": {
+          "same_definition_named": "fk_paper_decision_reviews_later_snapshot_id_market_rese_d484"
+        },
+        "paper_decision_reviews_outcome_id_workspace_id_fkey": {
+          "same_definition_named": "fk_paper_decision_reviews_outcome_id_market_research_outcomes"
+        },
+        "paper_decision_reviews_pkey": {
+          "same_definition_named": "pk_paper_decision_reviews"
+        },
+        "paper_decision_reviews_run_id_workspace_id_fkey": {
+          "same_definition_named": "fk_paper_decision_reviews_run_id_paper_simulation_runs"
+        }
+      }
+    },
+    "paper_simulation_commands": {
+      "constraints": {
+        "paper_simulation_commands_pkey": {
+          "same_definition_named": "pk_paper_simulation_commands"
+        },
+        "paper_simulation_commands_run_id_workspace_id_fkey": {
+          "same_definition_named": "fk_paper_simulation_commands_run_id_paper_simulation_runs"
+        }
+      }
+    },
+    "paper_simulation_runs": {
+      "columns": {
+        "next_decision": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          },
+          "before": {
+            "default": "0",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        },
+        "prepared_count": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          },
+          "before": {
+            "default": "0",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        }
+      },
+      "constraints": {
+        "paper_cash_nonnegative": {
+          "same_definition_named": "ck_paper_simulation_runs_paper_cash_nonnegative"
+        },
+        "paper_checkpoint_validate": {
+          "before": {
+            "definition": "TRIGGER DEFERRABLE INITIALLY DEFERRED",
+            "kind": "t",
+            "validated": true
+          }
+        },
+        "paper_run_status": {
+          "same_definition_named": "ck_paper_simulation_runs_paper_run_status"
+        },
+        "paper_simulation_runs_pkey": {
+          "same_definition_named": "pk_paper_simulation_runs"
+        },
+        "paper_simulation_runs_portfolio_id_workspace_id_fkey": {
+          "same_definition_named": "fk_paper_simulation_runs_portfolio_id_virtual_portfolios"
+        },
+        "paper_simulation_runs_previous_run_id_workspace_id_fkey": {
+          "same_definition_named": "fk_paper_simulation_runs_previous_run_id_paper_simulation_runs"
+        }
+      }
+    },
+    "provider_polling_requests": {
+      "constraints": {
+        "fk_provider_polling_requests_credential_ref_id": {
+          "same_definition_named": "fk_provider_polling_requests_credential_ref_id_provider_fc67"
+        }
+      },
+      "indexes": {
+        "ix_provider_polling_requests_credential_ref_id": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_provider_polling_requests_credential_ref_id ON public.provider_polling_requests USING btree (credential_ref_id)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "research_conversation_messages": {
+      "columns": {
+        "event_sequence": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          },
+          "before": {
+            "default": "0",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "research_conversations": {
+      "columns": {
+        "next_context_ordinal": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          },
+          "before": {
+            "default": "0",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        },
+        "next_ordinal": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "bigint"
+          },
+          "before": {
+            "default": "'0'::bigint",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "bigint"
+          }
+        }
+      }
+    },
+    "safety_policy_evaluations": {
+      "missing_from": "after"
+    },
+    "safety_policy_sets": {
+      "missing_from": "after"
+    },
+    "simulated_transactions": {
+      "constraints": {
+        "simulated_transactions_candle_id_fkey": {
+          "same_definition_named": "fk_simulated_transactions_candle_id_candles"
+        },
+        "simulated_transactions_decision_id_workspace_id_fkey": {
+          "same_definition_named": "fk_simulated_transactions_decision_id_hypothetical_decisions"
+        },
+        "simulated_transactions_pkey": {
+          "same_definition_named": "pk_simulated_transactions"
+        },
+        "simulated_transactions_run_id_workspace_id_fkey": {
+          "same_definition_named": "fk_simulated_transactions_run_id_paper_simulation_runs"
+        }
+      }
+    },
+    "virtual_ledger_entries": {
+      "constraints": {
+        "paper_ledger_cash": {
+          "same_definition_named": "ck_virtual_ledger_entries_paper_ledger_cash"
+        },
+        "virtual_ledger_entries_pkey": {
+          "same_definition_named": "pk_virtual_ledger_entries"
+        },
+        "virtual_ledger_entries_run_id_workspace_id_fkey": {
+          "same_definition_named": "fk_virtual_ledger_entries_run_id_paper_simulation_runs"
+        },
+        "virtual_ledger_entries_transaction_id_workspace_id_fkey": {
+          "same_definition_named": "fk_virtual_ledger_entries_transaction_id_simulated_transactions"
+        }
+      }
+    },
+    "virtual_portfolios": {
+      "constraints": {
+        "paper_starting_funds": {
+          "same_definition_named": "ck_virtual_portfolios_paper_starting_funds"
+        },
+        "virtual_portfolios_pkey": {
+          "same_definition_named": "pk_virtual_portfolios"
+        },
+        "virtual_portfolios_user_id_fkey": {
+          "same_definition_named": "fk_virtual_portfolios_user_id_users"
+        },
+        "virtual_portfolios_workspace_id_fkey": {
+          "same_definition_named": "fk_virtual_portfolios_workspace_id_workspaces"
+        }
+      }
+    },
+    "webhook_subscriptions": {
+      "constraints": {
+        "fk_webhook_subscriptions_credential_ref_id": {
+          "same_definition_named": "fk_webhook_subscriptions_credential_ref_id_provider_cre_7cf9"
+        }
+      },
+      "indexes": {
+        "ix_webhook_subscriptions_credential_ref_id": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_webhook_subscriptions_credential_ref_id ON public.webhook_subscriptions USING btree (credential_ref_id)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "workspace_invitations": {
+      "columns": {
+        "expires_at": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "timestamp with time zone"
+          },
+          "before": {
+            "default": "now()",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "timestamp with time zone"
+          }
+        }
+      }
+    },
+    "workspace_starter_content": {
+      "columns": {
+        "status": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(24)"
+          },
+          "before": {
+            "default": "'pending'::character varying",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(24)"
+          }
+        },
+        "step": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          },
+          "before": {
+            "default": "0",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        }
+      }
+    }
+  },
+  "native_enums": {
+    "local_head": {},
+    "neon": {},
+    "orm": {}
+  },
+  "neon_to_applied_migration_replay": {},
+  "neon_to_local_head": {
+    "data_quality_findings": {
+      "indexes": {
+        "ix_data_quality_findings_workspace_severity": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_data_quality_findings_workspace_severity ON public.data_quality_findings USING btree (workspace_id, severity)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "data_quality_runs": {
+      "columns": {
+        "candle_count": {
+          "after": {
+            "default": "0",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        },
+        "checked_candle_count": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "integer"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        },
+        "error_message": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "text"
+          }
+        },
+        "finding_count": {
+          "after": {
+            "default": "0",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        },
+        "live_subscription_id": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "uuid"
+          }
+        },
+        "quality_version": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(32)"
+          }
+        },
+        "summary": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(1000)"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(1000)"
+          }
+        },
+        "summary_json": {
+          "after": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        }
+      },
+      "constraints": {
+        "ck_data_quality_runs_data_quality_runs_counts_non_negative": {
+          "after": {
+            "definition": "CHECK (((candle_count >= 0) AND (finding_count >= 0)))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_data_quality_runs_quality_label_allowed": {
+          "after": {
+            "definition": "CHECK (((quality_label)::text = ANY ((ARRAY['strong'::character varying, 'acceptable'::character varying, 'degraded'::character varying, 'poor'::character varying, 'insufficient'::character varying, 'insufficient_data'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          },
+          "before": {
+            "definition": "CHECK (((quality_label)::text = ANY ((ARRAY['strong'::character varying, 'acceptable'::character varying, 'degraded'::character varying, 'poor'::character varying, 'insufficient'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_data_quality_runs_status_allowed": {
+          "after": {
+            "definition": "CHECK (((status)::text = ANY ((ARRAY['completed'::character varying, 'completed_with_warnings'::character varying, 'failed'::character varying, 'pending'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          },
+          "before": {
+            "definition": "CHECK (((status)::text = ANY ((ARRAY['completed'::character varying, 'completed_with_warnings'::character varying, 'failed'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "fk_data_quality_runs_live_subscription_id_live_feed_sub_9d2b": {
+          "after": {
+            "definition": "FOREIGN KEY (live_subscription_id) REFERENCES live_feed_subscriptions(id) ON DELETE SET NULL",
+            "kind": "f",
+            "validated": true
+          }
+        }
+      },
+      "indexes": {
+        "ix_data_quality_runs_quality_label": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_data_quality_runs_quality_label ON public.data_quality_runs USING btree (quality_label)",
+            "valid": true
+          }
+        },
+        "ix_data_quality_runs_workspace_scope": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_data_quality_runs_workspace_scope ON public.data_quality_runs USING btree (workspace_id, scope_type)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "historical_discovery_observations": {
+      "missing_from": "before"
+    },
+    "historical_discovery_runs": {
+      "missing_from": "before"
+    },
+    "historical_research_schedules": {
+      "missing_from": "before"
+    },
+    "intelligence_dataset_export_items": {
+      "columns": {
+        "analysis_run_id": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "uuid"
+          }
+        },
+        "item_json": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "record_key": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(240)"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(240)"
+          }
+        },
+        "redaction_json": {
+          "after": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "sequence_number": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        },
+        "signal_id": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "uuid"
+          }
+        },
+        "source_id": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "uuid"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "uuid"
+          }
+        },
+        "source_type": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(32)"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(32)"
+          }
+        }
+      },
+      "constraints": {
+        "ck_intelligence_dataset_export_items_sequence_positive": {
+          "after": {
+            "definition": "CHECK ((sequence_number > 0))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "fk_intelligence_dataset_export_items_analysis_run_id_an_b817": {
+          "after": {
+            "definition": "FOREIGN KEY (analysis_run_id) REFERENCES analysis_runs(id) ON DELETE SET NULL",
+            "kind": "f",
+            "validated": true
+          }
+        },
+        "fk_intelligence_dataset_export_items_signal_id_signals": {
+          "after": {
+            "definition": "FOREIGN KEY (signal_id) REFERENCES signals(id) ON DELETE SET NULL",
+            "kind": "f",
+            "validated": true
+          }
+        }
+      },
+      "indexes": {
+        "ix_intelligence_dataset_export_items_signal_id": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_intelligence_dataset_export_items_signal_id ON public.intelligence_dataset_export_items USING btree (signal_id)",
+            "valid": true
+          }
+        },
+        "uq_intelligence_dataset_export_items_export_sequence": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE UNIQUE INDEX uq_intelligence_dataset_export_items_export_sequence ON public.intelligence_dataset_export_items USING btree (export_id, sequence_number)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "intelligence_dataset_exports": {
+      "columns": {
+        "dataset_type": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(40)"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(40)"
+          }
+        },
+        "export_format": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(16)"
+          }
+        },
+        "item_count": {
+          "after": {
+            "default": "0",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        },
+        "name": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(160)"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(160)"
+          }
+        },
+        "requested_limit": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "storage_mode": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(32)"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(32)"
+          }
+        },
+        "summary_json": {
+          "after": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        }
+      },
+      "constraints": {
+        "ck_intelligence_dataset_exports_counts_allowed": {
+          "after": {
+            "definition": "CHECK (((item_count >= 0) AND ((((export_format)::text = 'legacy'::text) AND (requested_limit IS NULL)) OR (((export_format)::text = 'jsonl'::text) AND (requested_limit IS NOT NULL) AND (requested_limit > 0)))))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_intelligence_dataset_exports_format_allowed": {
+          "after": {
+            "definition": "CHECK (((export_format)::text = ANY ((ARRAY['jsonl'::character varying, 'legacy'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        }
+      },
+      "indexes": {
+        "ix_intelligence_dataset_exports_workspace_status": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_intelligence_dataset_exports_workspace_status ON public.intelligence_dataset_exports USING btree (workspace_id, status)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "job_queue_definitions": {
+      "constraints": {
+        "ck_job_queue_definitions_job_queue_definitions_job_type_allowed": {
+          "after": {
+            "definition": "CHECK (((job_type)::text = ANY ((ARRAY['import.csv'::character varying, 'import.json'::character varying, 'provider_polling.fetch'::character varying, 'scan.run'::character varying, 'daily_workflow.run'::character varying, 'outcome.evaluate'::character varying, 'reasoning.generate'::character varying, 'notification.deliver'::character varying, 'read_model.rebuild'::character varying, 'backfill.item'::character varying, 'data_quality.run'::character varying, 'retention.apply'::character varying, 'llm.explain'::character varying, 'report.build'::character varying, 'equity_data.operation'::character varying, 'trade_agent.suggest'::character varying, 'billing.reconcile'::character varying, 'research.replay'::character varying, 'research.assess'::character varying, 'research.chat'::character varying, 'simulation.replay'::character varying, 'research.discover'::character varying, 'research.digest_delivery'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          },
+          "before": {
+            "definition": "CHECK (((job_type)::text = ANY ((ARRAY['import.csv'::character varying, 'import.json'::character varying, 'provider_polling.fetch'::character varying, 'scan.run'::character varying, 'daily_workflow.run'::character varying, 'outcome.evaluate'::character varying, 'reasoning.generate'::character varying, 'notification.deliver'::character varying, 'read_model.rebuild'::character varying, 'backfill.item'::character varying, 'data_quality.run'::character varying, 'retention.apply'::character varying, 'llm.explain'::character varying, 'report.build'::character varying, 'equity_data.operation'::character varying, 'trade_agent.suggest'::character varying, 'billing.reconcile'::character varying, 'research.replay'::character varying, 'research.assess'::character varying, 'research.chat'::character varying, 'simulation.replay'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        }
+      }
+    },
+    "job_queue_items": {
+      "constraints": {
+        "ck_job_queue_items_job_queue_items_job_type_allowed": {
+          "after": {
+            "definition": "CHECK (((job_type)::text = ANY ((ARRAY['import.csv'::character varying, 'import.json'::character varying, 'provider_polling.fetch'::character varying, 'scan.run'::character varying, 'daily_workflow.run'::character varying, 'outcome.evaluate'::character varying, 'reasoning.generate'::character varying, 'notification.deliver'::character varying, 'read_model.rebuild'::character varying, 'backfill.item'::character varying, 'data_quality.run'::character varying, 'retention.apply'::character varying, 'llm.explain'::character varying, 'report.build'::character varying, 'equity_data.operation'::character varying, 'trade_agent.suggest'::character varying, 'billing.reconcile'::character varying, 'research.replay'::character varying, 'research.assess'::character varying, 'research.chat'::character varying, 'simulation.replay'::character varying, 'research.discover'::character varying, 'research.digest_delivery'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          },
+          "before": {
+            "definition": "CHECK (((job_type)::text = ANY ((ARRAY['import.csv'::character varying, 'import.json'::character varying, 'provider_polling.fetch'::character varying, 'scan.run'::character varying, 'daily_workflow.run'::character varying, 'outcome.evaluate'::character varying, 'reasoning.generate'::character varying, 'notification.deliver'::character varying, 'read_model.rebuild'::character varying, 'backfill.item'::character varying, 'data_quality.run'::character varying, 'retention.apply'::character varying, 'llm.explain'::character varying, 'report.build'::character varying, 'equity_data.operation'::character varying, 'trade_agent.suggest'::character varying, 'billing.reconcile'::character varying, 'research.replay'::character varying, 'research.assess'::character varying, 'research.chat'::character varying, 'simulation.replay'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        }
+      }
+    },
+    "market_session_contexts": {
+      "columns": {
+        "confidence_score": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "numeric(5,4)"
+          }
+        },
+        "context_json": {
+          "after": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "context_time": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "timestamp with time zone"
+          }
+        },
+        "is_market_open": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "boolean"
+          }
+        },
+        "is_weekend": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "boolean"
+          }
+        },
+        "market_type": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(32)"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(32)"
+          }
+        },
+        "reference_time": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "timestamp with time zone"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "timestamp with time zone"
+          }
+        },
+        "session_region": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(16)"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(16)"
+          }
+        },
+        "summary": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "text"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "text"
+          }
+        },
+        "timezone": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(64)"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(64)"
+          }
+        },
+        "timezone_name": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(64)"
+          }
+        }
+      },
+      "constraints": {
+        "ck_market_session_contexts_confidence_range": {
+          "after": {
+            "definition": "CHECK (((confidence_score >= (0)::numeric) AND (confidence_score <= (1)::numeric)))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_market_session_contexts_market_session_contexts_sess_b2f0": {
+          "before": {
+            "definition": "CHECK (((session_label)::text = ANY ((ARRAY['asia'::character varying, 'london'::character varying, 'new_york'::character varying, 'london_new_york_overlap'::character varying, 'asia_london_overlap'::character varying, 'off_session'::character varying, 'weekend'::character varying, 'crypto_24_7'::character varying, 'unknown'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_market_session_contexts_supported_labels": {
+          "after": {
+            "definition": "CHECK (((session_label)::text = ANY ((ARRAY['asia'::character varying, 'london'::character varying, 'new_york'::character varying, 'london_new_york_overlap'::character varying, 'asia_london_overlap'::character varying, 'off_session'::character varying, 'weekend'::character varying, 'crypto_24_7'::character varying, 'unknown'::character varying, 'overlap'::character varying, 'off_hours'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        }
+      },
+      "indexes": {
+        "ix_market_session_contexts_workspace_label": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_market_session_contexts_workspace_label ON public.market_session_contexts USING btree (workspace_id, session_label)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "native_chart_drawings": {
+      "missing_from": "before"
+    },
+    "native_indicator_profiles": {
+      "missing_from": "before"
+    },
+    "native_studio_preferences": {
+      "missing_from": "before"
+    },
+    "notification_messages": {
+      "constraints": {
+        "ck_notification_messages_notification_messages_event_ty_06c6": {
+          "after": {
+            "definition": "CHECK (((event_type)::text = ANY ((ARRAY['signal_ready'::character varying, 'analysis_completed'::character varying, 'human_review_requested'::character varying, 'outcome_ready'::character varying, 'diagnostic_ready'::character varying, 'ai_intelligence_ready'::character varying, 'system_health'::character varying, 'manual_operator_note'::character varying, 'daily_research_completed'::character varying, 'historical_digest_available'::character varying, 'historical_experiment_completed'::character varying, 'research_assessment_completed'::character varying, 'dataset_coverage_problem'::character varying, 'research_job_failure'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          },
+          "before": {
+            "definition": "CHECK (((event_type)::text = ANY ((ARRAY['signal_ready'::character varying, 'analysis_completed'::character varying, 'human_review_requested'::character varying, 'outcome_ready'::character varying, 'diagnostic_ready'::character varying, 'ai_intelligence_ready'::character varying, 'system_health'::character varying, 'manual_operator_note'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_notification_messages_notification_messages_source_t_e85f": {
+          "after": {
+            "definition": "CHECK (((source_type)::text = ANY ((ARRAY['system'::character varying, 'signal'::character varying, 'analysis_run'::character varying, 'reasoning_run'::character varying, 'action_item'::character varying, 'outcome'::character varying, 'diagnostic'::character varying, 'ai_intelligence'::character varying, 'screenshot_decision'::character varying, 'historical_research'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          },
+          "before": {
+            "definition": "CHECK (((source_type)::text = ANY ((ARRAY['system'::character varying, 'signal'::character varying, 'analysis_run'::character varying, 'reasoning_run'::character varying, 'action_item'::character varying, 'outcome'::character varying, 'diagnostic'::character varying, 'ai_intelligence'::character varying, 'screenshot_decision'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        }
+      }
+    },
+    "notification_preferences": {
+      "constraints": {
+        "ck_notification_preferences_notification_preferences_ev_5f91": {
+          "after": {
+            "definition": "CHECK (((event_type)::text = ANY ((ARRAY['signal_ready'::character varying, 'analysis_completed'::character varying, 'human_review_requested'::character varying, 'outcome_ready'::character varying, 'diagnostic_ready'::character varying, 'ai_intelligence_ready'::character varying, 'system_health'::character varying, 'manual_operator_note'::character varying, 'daily_research_completed'::character varying, 'historical_digest_available'::character varying, 'historical_experiment_completed'::character varying, 'research_assessment_completed'::character varying, 'dataset_coverage_problem'::character varying, 'research_job_failure'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          },
+          "before": {
+            "definition": "CHECK (((event_type)::text = ANY ((ARRAY['signal_ready'::character varying, 'analysis_completed'::character varying, 'human_review_requested'::character varying, 'outcome_ready'::character varying, 'diagnostic_ready'::character varying, 'ai_intelligence_ready'::character varying, 'system_health'::character varying, 'manual_operator_note'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        }
+      }
+    },
+    "operator_playbook_evaluations": {
+      "columns": {
+        "input_json": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "playbook_id": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "uuid"
+          }
+        },
+        "playbook_key": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(120)"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(120)"
+          }
+        },
+        "playbook_version": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(40)"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(40)"
+          }
+        },
+        "rationale": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "text"
+          }
+        },
+        "recommendation_type": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(48)"
+          }
+        },
+        "result_json": {
+          "after": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "severity": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(16)"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(16)"
+          }
+        },
+        "source_id": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "uuid"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "uuid"
+          }
+        },
+        "source_type": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(32)"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(32)"
+          }
+        },
+        "status": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(32)"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(16)"
+          }
+        },
+        "subject_id": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "uuid"
+          }
+        },
+        "subject_type": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(48)"
+          }
+        },
+        "summary": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "text"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "text"
+          }
+        },
+        "title": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(240)"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(240)"
+          }
+        }
+      },
+      "constraints": {
+        "ck_operator_playbook_evaluations_operator_playbook_eval_5b30": {
+          "before": {
+            "definition": "CHECK (((status)::text = ANY ((ARRAY['completed'::character varying, 'failed'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_operator_playbook_evaluations_recommendation_allowed": {
+          "after": {
+            "definition": "CHECK (((recommendation_type)::text = ANY ((ARRAY['review_data_quality'::character varying, 'review_profile_simulation'::character varying, 'review_decision_readiness'::character varying, 'review_market_session'::character varying, 'no_action'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_operator_playbook_evaluations_status_allowed": {
+          "after": {
+            "definition": "CHECK (((status)::text = ANY ((ARRAY['completed'::character varying, 'completed_with_warnings'::character varying, 'failed'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "fk_operator_playbook_evaluations_playbook_id_operator_playbooks": {
+          "after": {
+            "definition": "FOREIGN KEY (playbook_id) REFERENCES operator_playbooks(id) ON DELETE SET NULL",
+            "kind": "f",
+            "validated": true
+          }
+        }
+      },
+      "indexes": {
+        "ix_operator_playbook_evaluations_playbook_id": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_operator_playbook_evaluations_playbook_id ON public.operator_playbook_evaluations USING btree (playbook_id)",
+            "valid": true
+          }
+        },
+        "ix_operator_playbook_evaluations_workspace_created": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_operator_playbook_evaluations_workspace_created ON public.operator_playbook_evaluations USING btree (workspace_id, created_at)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "operator_playbooks": {
+      "columns": {
+        "is_enabled": {
+          "after": {
+            "default": "true",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "boolean"
+          }
+        },
+        "priority": {
+          "after": {
+            "default": "0",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        },
+        "rules_json": {
+          "after": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "severity": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(16)"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(16)"
+          }
+        }
+      },
+      "constraints": {
+        "ck_operator_playbooks_priority_non_negative": {
+          "after": {
+            "definition": "CHECK ((priority >= 0))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "uq_operator_playbooks_key_version": {
+          "before": {
+            "definition": "UNIQUE (key, version)",
+            "kind": "u",
+            "validated": true
+          }
+        }
+      },
+      "indexes": {
+        "ix_operator_playbooks_enabled": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_operator_playbooks_enabled ON public.operator_playbooks USING btree (is_enabled)",
+            "valid": true
+          }
+        },
+        "uq_operator_playbooks_global_key_version": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE UNIQUE INDEX uq_operator_playbooks_global_key_version ON public.operator_playbooks USING btree (key, version) WHERE (workspace_id IS NULL)",
+            "valid": true
+          }
+        },
+        "uq_operator_playbooks_workspace_key_version": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE UNIQUE INDEX uq_operator_playbooks_workspace_key_version ON public.operator_playbooks USING btree (workspace_id, key, version) WHERE (workspace_id IS NOT NULL)",
+            "valid": true
+          }
+        }
+      }
+    }
+  },
+  "neon_to_orm": {
+    "alembic_version": {
+      "missing_from": "after"
+    },
+    "analysis_reproducibility_manifests": {
+      "constraints": {
+        "ck_analysis_reproducibility_manifests_replay_support_allowed": {
+          "same_definition_named": "ck_analysis_reproducibility_manifests_analysis_reproduc_09f6"
+        }
+      }
+    },
+    "artifact_invalidation_events": {
+      "constraints": {
+        "ck_artifact_invalidation_events_reason_allowed": {
+          "same_definition_named": "ck_artifact_invalidation_events_artifact_invalidation_e_ed31"
+        },
+        "fk_artifact_invalidations_source_artifact": {
+          "same_definition_named": "fk_artifact_invalidation_events_source_artifact_record__2457"
+        }
+      }
+    },
+    "artifact_invalidation_items": {
+      "constraints": {
+        "fk_artifact_invalidation_items_artifact": {
+          "same_definition_named": "fk_artifact_invalidation_items_artifact_record_id_intel_5869"
+        },
+        "fk_artifact_invalidation_items_event": {
+          "same_definition_named": "fk_artifact_invalidation_items_invalidation_event_id_ar_997d"
+        }
+      }
+    },
+    "auth_api_keys": {
+      "columns": {
+        "scopes_json": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          },
+          "before": {
+            "default": "'[]'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        }
+      }
+    },
+    "auth_identities": {
+      "columns": {
+        "metadata_json": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          },
+          "before": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        }
+      }
+    },
+    "billing_rollouts": {
+      "columns": {
+        "activated_at": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "timestamp with time zone"
+          },
+          "before": {
+            "default": "now()",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "timestamp with time zone"
+          }
+        }
+      }
+    },
+    "billing_usage": {
+      "columns": {
+        "reserved_until": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "timestamp with time zone"
+          },
+          "before": {
+            "default": "now()",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "timestamp with time zone"
+          }
+        }
+      }
+    },
+    "candle_aggregation_runs": {
+      "constraints": {
+        "ck_candle_aggregation_runs_ck_candle_aggregation_runs_a_f027": {
+          "same_definition_named": "ck_candle_aggregation_runs_available_base_candle_count__bca6"
+        },
+        "ck_candle_aggregation_runs_ck_candle_aggregation_runs_c_8fc8": {
+          "same_definition_named": "ck_candle_aggregation_runs_candle_aggregation_run_statu_3678"
+        },
+        "ck_candle_aggregation_runs_ck_candle_aggregation_runs_e_16e3": {
+          "same_definition_named": "ck_candle_aggregation_runs_expected_base_candle_count_n_a0a9"
+        },
+        "ck_candle_aggregation_runs_ck_candle_aggregation_runs_i_79c5": {
+          "same_definition_named": "ck_candle_aggregation_runs_incomplete_window_count_non_negative"
+        },
+        "ck_candle_aggregation_runs_ck_candle_aggregation_runs_p_d66a": {
+          "same_definition_named": "ck_candle_aggregation_runs_produced_candle_count_non_negative"
+        },
+        "ck_candle_aggregation_runs_ck_candle_aggregation_runs_s_bbd1": {
+          "same_definition_named": "ck_candle_aggregation_runs_skipped_candle_count_non_negative"
+        }
+      }
+    },
+    "data_quality_findings": {
+      "columns": {
+        "expected_value": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(250)"
+          }
+        },
+        "live_subscription_id": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "uuid"
+          }
+        },
+        "observed_value": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(250)"
+          }
+        },
+        "source_id": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "uuid"
+          }
+        },
+        "symbol_id": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "uuid"
+          }
+        },
+        "timeframe": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(16)"
+          }
+        },
+        "timestamp": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "timestamp with time zone"
+          }
+        }
+      },
+      "constraints": {
+        "ck_data_quality_findings_finding_type_allowed": {
+          "before": {
+            "definition": "CHECK (((finding_type)::text = ANY ((ARRAY['missing_candles'::character varying, 'duplicate_candles'::character varying, 'conflicting_final_candle'::character varying, 'partial_after_final'::character varying, 'timestamp_misalignment'::character varying, 'stale_live_feed'::character varying, 'outlier_range'::character varying, 'zero_volume'::character varying, 'invalid_price_gap'::character varying, 'low_completeness'::character varying, 'source_inconsistency'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_data_quality_findings_severity_allowed": {
+          "same_definition_named": "ck_data_quality_findings_data_quality_findings_severity_allowed"
+        },
+        "fk_data_quality_findings_live_subscription_id_live_feed_cd49": {
+          "before": {
+            "definition": "FOREIGN KEY (live_subscription_id) REFERENCES live_feed_subscriptions(id) ON DELETE SET NULL",
+            "kind": "f",
+            "validated": true
+          }
+        },
+        "fk_data_quality_findings_source_id_data_sources": {
+          "before": {
+            "definition": "FOREIGN KEY (source_id) REFERENCES data_sources(id) ON DELETE SET NULL",
+            "kind": "f",
+            "validated": true
+          }
+        },
+        "fk_data_quality_findings_symbol_id_symbols": {
+          "before": {
+            "definition": "FOREIGN KEY (symbol_id) REFERENCES symbols(id) ON DELETE SET NULL",
+            "kind": "f",
+            "validated": true
+          }
+        }
+      },
+      "indexes": {
+        "ix_data_quality_findings_finding_type": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_data_quality_findings_finding_type ON public.data_quality_findings USING btree (finding_type)",
+            "valid": true
+          }
+        },
+        "ix_data_quality_findings_symbol_timeframe_timestamp": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_data_quality_findings_symbol_timeframe_timestamp ON public.data_quality_findings USING btree (symbol_id, timeframe, \"timestamp\")",
+            "valid": true
+          }
+        },
+        "ix_data_quality_findings_type_severity": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_data_quality_findings_type_severity ON public.data_quality_findings USING btree (finding_type, severity)",
+            "valid": true
+          }
+        },
+        "ix_data_quality_findings_workspace_severity": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_data_quality_findings_workspace_severity ON public.data_quality_findings USING btree (workspace_id, severity)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "data_quality_runs": {
+      "columns": {
+        "candle_count": {
+          "after": {
+            "default": "0",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        },
+        "checked_candle_count": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        },
+        "error_message": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "text"
+          }
+        },
+        "finding_count": {
+          "after": {
+            "default": "0",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        },
+        "live_subscription_id": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "uuid"
+          }
+        },
+        "metadata_json": {
+          "before": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "quality_version": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(32)"
+          }
+        },
+        "summary": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(1000)"
+          }
+        },
+        "summary_json": {
+          "after": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        }
+      },
+      "constraints": {
+        "ck_data_quality_runs_data_quality_runs_counts_non_negative": {
+          "after": {
+            "definition": "CHECK (((candle_count >= 0) AND (finding_count >= 0)))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_data_quality_runs_data_quality_runs_quality_label_allowed": {
+          "after": {
+            "definition": "CHECK (((quality_label)::text = ANY ((ARRAY['strong'::character varying, 'acceptable'::character varying, 'degraded'::character varying, 'poor'::character varying, 'insufficient_data'::character varying, 'insufficient'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_data_quality_runs_data_quality_runs_status_allowed": {
+          "after": {
+            "definition": "CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'completed'::character varying, 'completed_with_warnings'::character varying, 'failed'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_data_quality_runs_quality_label_allowed": {
+          "before": {
+            "definition": "CHECK (((quality_label)::text = ANY ((ARRAY['strong'::character varying, 'acceptable'::character varying, 'degraded'::character varying, 'poor'::character varying, 'insufficient'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_data_quality_runs_quality_score_range": {
+          "same_definition_named": "ck_data_quality_runs_data_quality_runs_quality_score_range"
+        },
+        "ck_data_quality_runs_scope_type_allowed": {
+          "same_definition_named": "ck_data_quality_runs_data_quality_runs_scope_type_allowed"
+        },
+        "ck_data_quality_runs_status_allowed": {
+          "before": {
+            "definition": "CHECK (((status)::text = ANY ((ARRAY['completed'::character varying, 'completed_with_warnings'::character varying, 'failed'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "fk_data_quality_runs_live_subscription_id_live_feed_sub_9d2b": {
+          "after": {
+            "definition": "FOREIGN KEY (live_subscription_id) REFERENCES live_feed_subscriptions(id) ON DELETE SET NULL",
+            "kind": "f",
+            "validated": true
+          }
+        }
+      },
+      "indexes": {
+        "ix_data_quality_runs_quality_label": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_data_quality_runs_quality_label ON public.data_quality_runs USING btree (quality_label)",
+            "valid": true
+          }
+        },
+        "ix_data_quality_runs_symbol_timeframe": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_data_quality_runs_symbol_timeframe ON public.data_quality_runs USING btree (symbol_id, timeframe)",
+            "valid": true
+          }
+        },
+        "ix_data_quality_runs_workspace_created_at": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_data_quality_runs_workspace_created_at ON public.data_quality_runs USING btree (workspace_id, created_at)",
+            "valid": true
+          }
+        },
+        "ix_data_quality_runs_workspace_scope": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_data_quality_runs_workspace_scope ON public.data_quality_runs USING btree (workspace_id, scope_type)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "data_sources": {
+      "constraints": {
+        "fk_data_sources_credential_ref_id": {
+          "same_definition_named": "fk_data_sources_credential_ref_id_provider_credential_refs"
+        }
+      },
+      "indexes": {
+        "ix_data_sources_credential_ref_id": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_data_sources_credential_ref_id ON public.data_sources USING btree (credential_ref_id)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "derived_candle_lineage": {
+      "constraints": {
+        "ck_derived_candle_lineage_ck_derived_candle_lineage_der_8438": {
+          "same_definition_named": "ck_derived_candle_lineage_derived_completeness_score_range"
+        },
+        "ck_derived_candle_lineage_ck_derived_candle_lineage_der_a2db": {
+          "same_definition_named": "ck_derived_candle_lineage_derived_expected_base_count_n_ec19"
+        },
+        "ck_derived_candle_lineage_ck_derived_candle_lineage_der_ab34": {
+          "same_definition_named": "ck_derived_candle_lineage_derived_actual_base_count_non_c289"
+        }
+      }
+    },
+    "historical_discovery_observations": {
+      "missing_from": "before"
+    },
+    "historical_discovery_runs": {
+      "missing_from": "before"
+    },
+    "historical_portfolio_valuations": {
+      "constraints": {
+        "historical_portfolio_valuations_pkey": {
+          "same_definition_named": "pk_historical_portfolio_valuations"
+        },
+        "historical_portfolio_valuations_run_id_workspace_id_fkey": {
+          "same_definition_named": "fk_historical_portfolio_valuations_run_id_paper_simulation_runs"
+        }
+      }
+    },
+    "historical_research_schedules": {
+      "missing_from": "before"
+    },
+    "hypothetical_decisions": {
+      "constraints": {
+        "hypothetical_decisions_assessment_id_workspace_id_fkey": {
+          "same_definition_named": "fk_hypothetical_decisions_assessment_id_research_assessments"
+        },
+        "hypothetical_decisions_correction_of_workspace_id_fkey": {
+          "same_definition_named": "fk_hypothetical_decisions_correction_of_hypothetical_decisions"
+        },
+        "hypothetical_decisions_experiment_id_workspace_id_fkey": {
+          "same_definition_named": "fk_hypothetical_decisions_experiment_id_backtest_experi_7b03"
+        },
+        "hypothetical_decisions_journal_entry_id_fkey": {
+          "same_definition_named": "fk_hypothetical_decisions_journal_entry_id_journal_entries"
+        },
+        "hypothetical_decisions_paper_plan_id_fkey": {
+          "same_definition_named": "fk_hypothetical_decisions_paper_plan_id_trade_agent_plans"
+        },
+        "hypothetical_decisions_pkey": {
+          "same_definition_named": "pk_hypothetical_decisions"
+        },
+        "hypothetical_decisions_run_id_workspace_id_fkey": {
+          "same_definition_named": "fk_hypothetical_decisions_run_id_paper_simulation_runs"
+        },
+        "hypothetical_decisions_snapshot_id_workspace_id_fkey": {
+          "same_definition_named": "fk_hypothetical_decisions_snapshot_id_market_research_snapshots"
+        },
+        "hypothetical_decisions_symbol_id_fkey": {
+          "same_definition_named": "fk_hypothetical_decisions_symbol_id_symbols"
+        },
+        "paper_decision_valid": {
+          "same_definition_named": "ck_hypothetical_decisions_paper_decision_valid"
+        }
+      }
+    },
+    "intelligence_artifact_dependencies": {
+      "constraints": {
+        "ck_intelligence_artifact_dependencies_relationship_allowed": {
+          "same_definition_named": "ck_intelligence_artifact_dependencies_intelligence_arti_a86b"
+        },
+        "fk_artifact_dependencies_source_artifact": {
+          "same_definition_named": "fk_intelligence_artifact_dependencies_source_artifact_r_6db4"
+        },
+        "fk_artifact_dependencies_target_artifact": {
+          "same_definition_named": "fk_intelligence_artifact_dependencies_target_artifact_r_4cad"
+        }
+      }
+    },
+    "intelligence_artifacts": {
+      "constraints": {
+        "ck_intelligence_artifacts_ck_intelligence_artifacts_int_0a6d": {
+          "same_definition_named": "ck_intelligence_artifacts_intelligence_artifact_type_allowed"
+        },
+        "ck_intelligence_artifacts_ck_intelligence_artifacts_int_7e61": {
+          "same_definition_named": "ck_intelligence_artifacts_intelligence_artifact_status_allowed"
+        }
+      }
+    },
+    "intelligence_dataset_export_items": {
+      "columns": {
+        "analysis_run_id": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "uuid"
+          }
+        },
+        "item_json": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "record_json": {
+          "before": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "record_key": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(240)"
+          }
+        },
+        "redaction_json": {
+          "after": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "redaction_warnings_json": {
+          "before": {
+            "default": "'[]'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "sequence_number": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        },
+        "signal_id": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "uuid"
+          }
+        },
+        "source_id": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "uuid"
+          }
+        },
+        "source_type": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(32)"
+          }
+        }
+      },
+      "constraints": {
+        "ck_intelligence_dataset_export_items_intelligence_datas_5816": {
+          "before": {
+            "definition": "CHECK (((source_type)::text = ANY ((ARRAY['signal'::character varying, 'analysis_run'::character varying, 'outcome'::character varying, 'reasoning_run'::character varying, 'quality_run'::character varying, 'screenshot_decision'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_intelligence_dataset_export_items_intelligence_datas_5b25": {
+          "after": {
+            "definition": "CHECK ((sequence_number > 0))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "fk_intelligence_dataset_export_items_analysis_run_id_an_b817": {
+          "after": {
+            "definition": "FOREIGN KEY (analysis_run_id) REFERENCES analysis_runs(id) ON DELETE SET NULL",
+            "kind": "f",
+            "validated": true
+          }
+        },
+        "fk_intelligence_dataset_export_items_signal_id_signals": {
+          "after": {
+            "definition": "FOREIGN KEY (signal_id) REFERENCES signals(id) ON DELETE SET NULL",
+            "kind": "f",
+            "validated": true
+          }
+        }
+      },
+      "indexes": {
+        "ix_intelligence_dataset_export_items_signal_id": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_intelligence_dataset_export_items_signal_id ON public.intelligence_dataset_export_items USING btree (signal_id)",
+            "valid": true
+          }
+        },
+        "ix_intelligence_dataset_export_items_source_type_source_id": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_intelligence_dataset_export_items_source_type_source_id ON public.intelligence_dataset_export_items USING btree (source_type, source_id)",
+            "valid": true
+          }
+        },
+        "uq_intelligence_dataset_export_items_export_sequence": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE UNIQUE INDEX uq_intelligence_dataset_export_items_export_sequence ON public.intelligence_dataset_export_items USING btree (export_id, sequence_number)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "intelligence_dataset_exports": {
+      "columns": {
+        "content_json": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "jsonb"
+          }
+        },
+        "dataset_type": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(40)"
+          }
+        },
+        "description": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "text"
+          }
+        },
+        "export_format": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(16)"
+          }
+        },
+        "item_count": {
+          "after": {
+            "default": "0",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        },
+        "manifest_json": {
+          "before": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "name": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(160)"
+          }
+        },
+        "record_count": {
+          "before": {
+            "default": "0",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        },
+        "requested_limit": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "storage_mode": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(32)"
+          }
+        },
+        "summary_json": {
+          "after": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        }
+      },
+      "constraints": {
+        "ck_intelligence_dataset_exports_intelligence_dataset_ex_210c": {
+          "after": {
+            "definition": "CHECK (((export_format)::text = ANY ((ARRAY['jsonl'::character varying, 'legacy'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_intelligence_dataset_exports_intelligence_dataset_ex_2aad": {
+          "before": {
+            "definition": "CHECK (((storage_mode)::text = ANY ((ARRAY['inline_json'::character varying, 'manifest_only'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_intelligence_dataset_exports_intelligence_dataset_ex_3247": {
+          "before": {
+            "definition": "CHECK (((dataset_type)::text = ANY ((ARRAY['signal_supervision'::character varying, 'outcome_evaluation'::character varying, 'reasoning_grounding'::character varying, 'quality_review'::character varying, 'screenshot_review'::character varying, 'mixed_intelligence'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_intelligence_dataset_exports_intelligence_dataset_ex_7a63": {
+          "after": {
+            "definition": "CHECK (((item_count >= 0) AND ((((export_format)::text = 'legacy'::text) AND (requested_limit IS NULL)) OR (((export_format)::text = 'jsonl'::text) AND (requested_limit IS NOT NULL) AND (requested_limit > 0)))))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_intelligence_dataset_exports_intelligence_dataset_ex_cfd8": {
+          "before": {
+            "definition": "CHECK ((record_count >= 0))",
+            "kind": "c",
+            "validated": true
+          }
+        }
+      },
+      "indexes": {
+        "ix_intelligence_dataset_exports_dataset_type_status": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_intelligence_dataset_exports_dataset_type_status ON public.intelligence_dataset_exports USING btree (dataset_type, status)",
+            "valid": true
+          }
+        },
+        "ix_intelligence_dataset_exports_workspace_created": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_intelligence_dataset_exports_workspace_created ON public.intelligence_dataset_exports USING btree (workspace_id, created_at)",
+            "valid": true
+          }
+        },
+        "ix_intelligence_dataset_exports_workspace_status": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_intelligence_dataset_exports_workspace_status ON public.intelligence_dataset_exports USING btree (workspace_id, status)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "job_queue_definitions": {
+      "constraints": {
+        "ck_job_queue_definitions_job_queue_definitions_job_type_allowed": {
+          "after": {
+            "definition": "CHECK (((job_type)::text = ANY ((ARRAY['import.csv'::character varying, 'import.json'::character varying, 'provider_polling.fetch'::character varying, 'scan.run'::character varying, 'daily_workflow.run'::character varying, 'outcome.evaluate'::character varying, 'reasoning.generate'::character varying, 'notification.deliver'::character varying, 'read_model.rebuild'::character varying, 'backfill.item'::character varying, 'data_quality.run'::character varying, 'retention.apply'::character varying, 'llm.explain'::character varying, 'report.build'::character varying, 'equity_data.operation'::character varying, 'trade_agent.suggest'::character varying, 'billing.reconcile'::character varying, 'research.replay'::character varying, 'research.assess'::character varying, 'research.chat'::character varying, 'simulation.replay'::character varying, 'research.discover'::character varying, 'research.digest_delivery'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          },
+          "before": {
+            "definition": "CHECK (((job_type)::text = ANY ((ARRAY['import.csv'::character varying, 'import.json'::character varying, 'provider_polling.fetch'::character varying, 'scan.run'::character varying, 'daily_workflow.run'::character varying, 'outcome.evaluate'::character varying, 'reasoning.generate'::character varying, 'notification.deliver'::character varying, 'read_model.rebuild'::character varying, 'backfill.item'::character varying, 'data_quality.run'::character varying, 'retention.apply'::character varying, 'llm.explain'::character varying, 'report.build'::character varying, 'equity_data.operation'::character varying, 'trade_agent.suggest'::character varying, 'billing.reconcile'::character varying, 'research.replay'::character varying, 'research.assess'::character varying, 'research.chat'::character varying, 'simulation.replay'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        }
+      }
+    },
+    "job_queue_items": {
+      "constraints": {
+        "ck_job_queue_items_job_queue_items_job_type_allowed": {
+          "after": {
+            "definition": "CHECK (((job_type)::text = ANY ((ARRAY['import.csv'::character varying, 'import.json'::character varying, 'provider_polling.fetch'::character varying, 'scan.run'::character varying, 'daily_workflow.run'::character varying, 'outcome.evaluate'::character varying, 'reasoning.generate'::character varying, 'notification.deliver'::character varying, 'read_model.rebuild'::character varying, 'backfill.item'::character varying, 'data_quality.run'::character varying, 'retention.apply'::character varying, 'llm.explain'::character varying, 'report.build'::character varying, 'equity_data.operation'::character varying, 'trade_agent.suggest'::character varying, 'billing.reconcile'::character varying, 'research.replay'::character varying, 'research.assess'::character varying, 'research.chat'::character varying, 'simulation.replay'::character varying, 'research.discover'::character varying, 'research.digest_delivery'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          },
+          "before": {
+            "definition": "CHECK (((job_type)::text = ANY ((ARRAY['import.csv'::character varying, 'import.json'::character varying, 'provider_polling.fetch'::character varying, 'scan.run'::character varying, 'daily_workflow.run'::character varying, 'outcome.evaluate'::character varying, 'reasoning.generate'::character varying, 'notification.deliver'::character varying, 'read_model.rebuild'::character varying, 'backfill.item'::character varying, 'data_quality.run'::character varying, 'retention.apply'::character varying, 'llm.explain'::character varying, 'report.build'::character varying, 'equity_data.operation'::character varying, 'trade_agent.suggest'::character varying, 'billing.reconcile'::character varying, 'research.replay'::character varying, 'research.assess'::character varying, 'research.chat'::character varying, 'simulation.replay'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        }
+      },
+      "indexes": {
+        "uq_job_queue_items_global_idempotency_key": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE UNIQUE INDEX uq_job_queue_items_global_idempotency_key ON public.job_queue_items USING btree (idempotency_key) WHERE ((workspace_id IS NULL) AND (idempotency_key IS NOT NULL))",
+            "valid": true
+          }
+        },
+        "uq_job_queue_items_workspace_idempotency_key": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE UNIQUE INDEX uq_job_queue_items_workspace_idempotency_key ON public.job_queue_items USING btree (workspace_id, idempotency_key) WHERE ((workspace_id IS NOT NULL) AND (idempotency_key IS NOT NULL))",
+            "valid": true
+          }
+        }
+      }
+    },
+    "live_feed_subscriptions": {
+      "constraints": {
+        "fk_live_feed_subscriptions_credential_ref_id": {
+          "same_definition_named": "fk_live_feed_subscriptions_credential_ref_id_provider_c_5734"
+        }
+      },
+      "indexes": {
+        "ix_live_feed_subscriptions_credential_ref_id": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_live_feed_subscriptions_credential_ref_id ON public.live_feed_subscriptions USING btree (credential_ref_id)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "market_regime_contexts": {
+      "constraints": {
+        "ck_market_regime_contexts_ck_market_regime_contexts_mar_0ca2": {
+          "same_definition_named": "ck_market_regime_contexts_market_regime_confidence_score_range"
+        },
+        "ck_market_regime_contexts_ck_market_regime_contexts_mar_186e": {
+          "same_definition_named": "ck_market_regime_contexts_market_regime_trend_allowed"
+        },
+        "ck_market_regime_contexts_ck_market_regime_contexts_mar_7960": {
+          "same_definition_named": "ck_market_regime_contexts_market_regime_volatility_allowed"
+        },
+        "ck_market_regime_contexts_ck_market_regime_contexts_mar_8fd8": {
+          "same_definition_named": "ck_market_regime_contexts_market_regime_confidence_labe_178d"
+        },
+        "ck_market_regime_contexts_ck_market_regime_contexts_mar_9fa5": {
+          "same_definition_named": "ck_market_regime_contexts_market_regime_range_allowed"
+        },
+        "ck_market_regime_contexts_ck_market_regime_contexts_mar_a64b": {
+          "same_definition_named": "ck_market_regime_contexts_market_regime_data_quality_allowed"
+        }
+      }
+    },
+    "market_session_contexts": {
+      "columns": {
+        "confidence_score": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "numeric(5,4)"
+          }
+        },
+        "context_json": {
+          "after": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "context_time": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "timestamp with time zone"
+          }
+        },
+        "is_market_open": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "boolean"
+          }
+        },
+        "is_weekend": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "boolean"
+          }
+        },
+        "market_type": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(32)"
+          }
+        },
+        "metadata_json": {
+          "before": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "overlap_label": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(40)"
+          }
+        },
+        "reference_time": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "timestamp with time zone"
+          }
+        },
+        "session_region": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(16)"
+          }
+        },
+        "summary": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "text"
+          }
+        },
+        "timezone": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(64)"
+          }
+        },
+        "timezone_name": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(64)"
+          }
+        }
+      },
+      "constraints": {
+        "ck_market_session_contexts_confidence_range": {
+          "after": {
+            "definition": "CHECK (((confidence_score >= (0)::numeric) AND (confidence_score <= (1)::numeric)))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_market_session_contexts_market_session_contexts_mark_5017": {
+          "before": {
+            "definition": "CHECK (((market_type)::text = ANY ((ARRAY['forex'::character varying, 'crypto'::character varying, 'stock'::character varying, 'index'::character varying, 'commodity'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_market_session_contexts_market_session_contexts_sess_3f93": {
+          "before": {
+            "definition": "CHECK (((session_region)::text = ANY ((ARRAY['asia'::character varying, 'europe'::character varying, 'us'::character varying, 'global'::character varying, 'crypto'::character varying, 'unknown'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_market_session_contexts_market_session_contexts_sess_b2f0": {
+          "before": {
+            "definition": "CHECK (((session_label)::text = ANY ((ARRAY['asia'::character varying, 'london'::character varying, 'new_york'::character varying, 'london_new_york_overlap'::character varying, 'asia_london_overlap'::character varying, 'off_session'::character varying, 'weekend'::character varying, 'crypto_24_7'::character varying, 'unknown'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_market_session_contexts_supported_labels": {
+          "after": {
+            "definition": "CHECK (((session_label)::text = ANY ((ARRAY['asia'::character varying, 'london'::character varying, 'new_york'::character varying, 'london_new_york_overlap'::character varying, 'asia_london_overlap'::character varying, 'off_session'::character varying, 'weekend'::character varying, 'crypto_24_7'::character varying, 'unknown'::character varying, 'overlap'::character varying, 'off_hours'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "uq_market_session_contexts_analysis_run_version": {
+          "before": {
+            "definition": "UNIQUE (analysis_run_id, session_version)",
+            "kind": "u",
+            "validated": true
+          }
+        }
+      },
+      "indexes": {
+        "ix_market_session_contexts_market_type": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_market_session_contexts_market_type ON public.market_session_contexts USING btree (market_type)",
+            "valid": true
+          }
+        },
+        "ix_market_session_contexts_session_label": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_market_session_contexts_session_label ON public.market_session_contexts USING btree (session_label)",
+            "valid": true
+          }
+        },
+        "ix_market_session_contexts_workspace_label": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_market_session_contexts_workspace_label ON public.market_session_contexts USING btree (workspace_id, session_label)",
+            "valid": true
+          }
+        },
+        "ix_market_session_contexts_workspace_symbol_timeframe": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_market_session_contexts_workspace_symbol_timeframe ON public.market_session_contexts USING btree (workspace_id, symbol_id, timeframe)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "multi_timeframe_contexts": {
+      "constraints": {
+        "ck_multi_timeframe_contexts_ck_multi_timeframe_contexts_054c": {
+          "same_definition_named": "ck_multi_timeframe_contexts_multi_timeframe_volatility__df73"
+        },
+        "ck_multi_timeframe_contexts_ck_multi_timeframe_contexts_2415": {
+          "same_definition_named": "ck_multi_timeframe_contexts_multi_timeframe_agreement_s_bc17"
+        },
+        "ck_multi_timeframe_contexts_ck_multi_timeframe_contexts_2afc": {
+          "same_definition_named": "ck_multi_timeframe_contexts_multi_timeframe_trend_align_b302"
+        },
+        "ck_multi_timeframe_contexts_ck_multi_timeframe_contexts_62f1": {
+          "same_definition_named": "ck_multi_timeframe_contexts_multi_timeframe_agreement_l_1de1"
+        },
+        "ck_multi_timeframe_contexts_ck_multi_timeframe_contexts_b2a1": {
+          "same_definition_named": "ck_multi_timeframe_contexts_multi_timeframe_range_align_dfdc"
+        }
+      }
+    },
+    "native_chart_drawings": {
+      "missing_from": "before"
+    },
+    "native_indicator_profiles": {
+      "missing_from": "before"
+    },
+    "native_studio_preferences": {
+      "missing_from": "before"
+    },
+    "notification_channels": {
+      "constraints": {
+        "fk_notification_channels_credential_ref_id": {
+          "same_definition_named": "fk_notification_channels_credential_ref_id_provider_cre_344e"
+        }
+      },
+      "indexes": {
+        "ix_notification_channels_credential_ref_id": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_notification_channels_credential_ref_id ON public.notification_channels USING btree (credential_ref_id)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "notification_messages": {
+      "constraints": {
+        "ck_notification_messages_notification_messages_event_ty_06c6": {
+          "after": {
+            "definition": "CHECK (((event_type)::text = ANY ((ARRAY['signal_ready'::character varying, 'analysis_completed'::character varying, 'human_review_requested'::character varying, 'outcome_ready'::character varying, 'diagnostic_ready'::character varying, 'ai_intelligence_ready'::character varying, 'system_health'::character varying, 'manual_operator_note'::character varying, 'daily_research_completed'::character varying, 'historical_digest_available'::character varying, 'historical_experiment_completed'::character varying, 'research_assessment_completed'::character varying, 'dataset_coverage_problem'::character varying, 'research_job_failure'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          },
+          "before": {
+            "definition": "CHECK (((event_type)::text = ANY ((ARRAY['signal_ready'::character varying, 'analysis_completed'::character varying, 'human_review_requested'::character varying, 'outcome_ready'::character varying, 'diagnostic_ready'::character varying, 'ai_intelligence_ready'::character varying, 'system_health'::character varying, 'manual_operator_note'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_notification_messages_notification_messages_source_t_e85f": {
+          "after": {
+            "definition": "CHECK (((source_type)::text = ANY ((ARRAY['system'::character varying, 'signal'::character varying, 'analysis_run'::character varying, 'reasoning_run'::character varying, 'action_item'::character varying, 'outcome'::character varying, 'diagnostic'::character varying, 'ai_intelligence'::character varying, 'screenshot_decision'::character varying, 'historical_research'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          },
+          "before": {
+            "definition": "CHECK (((source_type)::text = ANY ((ARRAY['system'::character varying, 'signal'::character varying, 'analysis_run'::character varying, 'reasoning_run'::character varying, 'action_item'::character varying, 'outcome'::character varying, 'diagnostic'::character varying, 'ai_intelligence'::character varying, 'screenshot_decision'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        }
+      }
+    },
+    "notification_preferences": {
+      "constraints": {
+        "ck_notification_preferences_notification_preferences_ev_5f91": {
+          "after": {
+            "definition": "CHECK (((event_type)::text = ANY ((ARRAY['signal_ready'::character varying, 'analysis_completed'::character varying, 'human_review_requested'::character varying, 'outcome_ready'::character varying, 'diagnostic_ready'::character varying, 'ai_intelligence_ready'::character varying, 'system_health'::character varying, 'manual_operator_note'::character varying, 'daily_research_completed'::character varying, 'historical_digest_available'::character varying, 'historical_experiment_completed'::character varying, 'research_assessment_completed'::character varying, 'dataset_coverage_problem'::character varying, 'research_job_failure'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          },
+          "before": {
+            "definition": "CHECK (((event_type)::text = ANY ((ARRAY['signal_ready'::character varying, 'analysis_completed'::character varying, 'human_review_requested'::character varying, 'outcome_ready'::character varying, 'diagnostic_ready'::character varying, 'ai_intelligence_ready'::character varying, 'system_health'::character varying, 'manual_operator_note'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        }
+      }
+    },
+    "operator_playbook_evaluations": {
+      "columns": {
+        "evidence_json": {
+          "before": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "input_json": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "matched": {
+          "before": {
+            "default": "false",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "boolean"
+          }
+        },
+        "playbook_id": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "uuid"
+          }
+        },
+        "playbook_key": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(120)"
+          }
+        },
+        "playbook_version": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(40)"
+          }
+        },
+        "rationale": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "text"
+          }
+        },
+        "recommendation_type": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "character varying(48)"
+          }
+        },
+        "recommended_actions_json": {
+          "before": {
+            "default": "'[]'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "result_json": {
+          "after": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "severity": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(16)"
+          }
+        },
+        "source_id": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "uuid"
+          }
+        },
+        "source_type": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(32)"
+          }
+        },
+        "status": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(32)"
+          },
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(16)"
+          }
+        },
+        "subject_id": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": true,
+            "type": "uuid"
+          }
+        },
+        "subject_type": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(48)"
+          }
+        },
+        "summary": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "text"
+          }
+        },
+        "title": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(240)"
+          }
+        },
+        "updated_at": {
+          "before": {
+            "default": "now()",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "timestamp with time zone"
+          }
+        }
+      },
+      "constraints": {
+        "ck_operator_playbook_evaluations_operator_playbook_eval_1060": {
+          "after": {
+            "definition": "CHECK (((recommendation_type)::text = ANY ((ARRAY['review_data_quality'::character varying, 'review_profile_simulation'::character varying, 'review_decision_readiness'::character varying, 'review_market_session'::character varying, 'no_action'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_operator_playbook_evaluations_operator_playbook_eval_5b30": {
+          "after": {
+            "definition": "CHECK (((status)::text = ANY ((ARRAY['completed'::character varying, 'completed_with_warnings'::character varying, 'failed'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          },
+          "before": {
+            "definition": "CHECK (((status)::text = ANY ((ARRAY['completed'::character varying, 'failed'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_operator_playbook_evaluations_operator_playbook_eval_cd99": {
+          "before": {
+            "definition": "CHECK (((severity)::text = ANY ((ARRAY['info'::character varying, 'low'::character varying, 'medium'::character varying, 'high'::character varying, 'critical'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_operator_playbook_evaluations_operator_playbook_eval_d3c6": {
+          "before": {
+            "definition": "CHECK (((source_type)::text = ANY ((ARRAY['signal'::character varying, 'analysis_run'::character varying, 'quality_run'::character varying, 'readiness_assessment'::character varying, 'outcome'::character varying, 'reasoning_run'::character varying, 'chart_screenshot_run'::character varying, 'action_plan'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "fk_operator_playbook_evaluations_playbook_id_operator_playbooks": {
+          "after": {
+            "definition": "FOREIGN KEY (playbook_id) REFERENCES operator_playbooks(id) ON DELETE SET NULL",
+            "kind": "f",
+            "validated": true
+          }
+        },
+        "uq_operator_playbook_evaluations_playbook_source": {
+          "before": {
+            "definition": "UNIQUE (playbook_key, playbook_version, source_type, source_id)",
+            "kind": "u",
+            "validated": true
+          }
+        }
+      },
+      "indexes": {
+        "ix_operator_playbook_evaluations_matched_severity": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_operator_playbook_evaluations_matched_severity ON public.operator_playbook_evaluations USING btree (matched, severity)",
+            "valid": true
+          }
+        },
+        "ix_operator_playbook_evaluations_playbook_id": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_operator_playbook_evaluations_playbook_id ON public.operator_playbook_evaluations USING btree (playbook_id)",
+            "valid": true
+          }
+        },
+        "ix_operator_playbook_evaluations_source": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_operator_playbook_evaluations_source ON public.operator_playbook_evaluations USING btree (source_type, source_id)",
+            "valid": true
+          }
+        },
+        "ix_operator_playbook_evaluations_workspace_created": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_operator_playbook_evaluations_workspace_created ON public.operator_playbook_evaluations USING btree (workspace_id, created_at)",
+            "valid": true
+          }
+        },
+        "ix_operator_playbook_evaluations_workspace_playbook": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_operator_playbook_evaluations_workspace_playbook ON public.operator_playbook_evaluations USING btree (workspace_id, playbook_key)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "operator_playbooks": {
+      "columns": {
+        "is_active": {
+          "before": {
+            "default": "true",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "boolean"
+          }
+        },
+        "is_enabled": {
+          "after": {
+            "default": "true",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "boolean"
+          }
+        },
+        "metadata_json": {
+          "before": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "priority": {
+          "after": {
+            "default": "0",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        },
+        "recommended_actions_json": {
+          "before": {
+            "default": "'[]'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "rules_json": {
+          "after": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        },
+        "severity": {
+          "before": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(16)"
+          }
+        },
+        "trigger_rules_json": {
+          "before": {
+            "default": "'{}'::jsonb",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "jsonb"
+          }
+        }
+      },
+      "constraints": {
+        "ck_operator_playbooks_operator_playbooks_priority_non_negative": {
+          "after": {
+            "definition": "CHECK ((priority >= 0))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "ck_operator_playbooks_operator_playbooks_severity_allowed": {
+          "before": {
+            "definition": "CHECK (((severity)::text = ANY ((ARRAY['info'::character varying, 'low'::character varying, 'medium'::character varying, 'high'::character varying, 'critical'::character varying])::text[])))",
+            "kind": "c",
+            "validated": true
+          }
+        },
+        "uq_operator_playbooks_key_version": {
+          "before": {
+            "definition": "UNIQUE (key, version)",
+            "kind": "u",
+            "validated": true
+          }
+        }
+      },
+      "indexes": {
+        "ix_operator_playbooks_active": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_operator_playbooks_active ON public.operator_playbooks USING btree (is_active)",
+            "valid": true
+          }
+        },
+        "ix_operator_playbooks_enabled": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_operator_playbooks_enabled ON public.operator_playbooks USING btree (is_enabled)",
+            "valid": true
+          }
+        },
+        "ix_operator_playbooks_key": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_operator_playbooks_key ON public.operator_playbooks USING btree (key)",
+            "valid": true
+          }
+        },
+        "uq_operator_playbooks_global_key_version": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE UNIQUE INDEX uq_operator_playbooks_global_key_version ON public.operator_playbooks USING btree (key, version) WHERE (workspace_id IS NULL)",
+            "valid": true
+          }
+        },
+        "uq_operator_playbooks_workspace_key_version": {
+          "after": {
+            "constraint_index": false,
+            "definition": "CREATE UNIQUE INDEX uq_operator_playbooks_workspace_key_version ON public.operator_playbooks USING btree (workspace_id, key, version) WHERE (workspace_id IS NOT NULL)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "paper_candle_references": {
+      "constraints": {
+        "paper_candle_references_candle_id_fkey": {
+          "same_definition_named": "fk_paper_candle_references_candle_id_candles"
+        },
+        "paper_candle_references_pkey": {
+          "same_definition_named": "pk_paper_candle_references"
+        },
+        "paper_candle_references_run_id_workspace_id_fkey": {
+          "same_definition_named": "fk_paper_candle_references_run_id_paper_simulation_runs"
+        },
+        "paper_candle_references_symbol_id_fkey": {
+          "same_definition_named": "fk_paper_candle_references_symbol_id_symbols"
+        }
+      }
+    },
+    "paper_decision_reviews": {
+      "constraints": {
+        "paper_decision_reviews_decision_id_workspace_id_fkey": {
+          "same_definition_named": "fk_paper_decision_reviews_decision_id_hypothetical_decisions"
+        },
+        "paper_decision_reviews_journal_review_id_fkey": {
+          "same_definition_named": "fk_paper_decision_reviews_journal_review_id_journal_ent_1113"
+        },
+        "paper_decision_reviews_later_snapshot_id_workspace_id_fkey": {
+          "same_definition_named": "fk_paper_decision_reviews_later_snapshot_id_market_rese_d484"
+        },
+        "paper_decision_reviews_outcome_id_workspace_id_fkey": {
+          "same_definition_named": "fk_paper_decision_reviews_outcome_id_market_research_outcomes"
+        },
+        "paper_decision_reviews_pkey": {
+          "same_definition_named": "pk_paper_decision_reviews"
+        },
+        "paper_decision_reviews_run_id_workspace_id_fkey": {
+          "same_definition_named": "fk_paper_decision_reviews_run_id_paper_simulation_runs"
+        }
+      }
+    },
+    "paper_simulation_commands": {
+      "constraints": {
+        "paper_simulation_commands_pkey": {
+          "same_definition_named": "pk_paper_simulation_commands"
+        },
+        "paper_simulation_commands_run_id_workspace_id_fkey": {
+          "same_definition_named": "fk_paper_simulation_commands_run_id_paper_simulation_runs"
+        }
+      }
+    },
+    "paper_simulation_runs": {
+      "columns": {
+        "next_decision": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          },
+          "before": {
+            "default": "0",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        },
+        "prepared_count": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          },
+          "before": {
+            "default": "0",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        }
+      },
+      "constraints": {
+        "paper_cash_nonnegative": {
+          "same_definition_named": "ck_paper_simulation_runs_paper_cash_nonnegative"
+        },
+        "paper_checkpoint_validate": {
+          "before": {
+            "definition": "TRIGGER DEFERRABLE INITIALLY DEFERRED",
+            "kind": "t",
+            "validated": true
+          }
+        },
+        "paper_run_status": {
+          "same_definition_named": "ck_paper_simulation_runs_paper_run_status"
+        },
+        "paper_simulation_runs_pkey": {
+          "same_definition_named": "pk_paper_simulation_runs"
+        },
+        "paper_simulation_runs_portfolio_id_workspace_id_fkey": {
+          "same_definition_named": "fk_paper_simulation_runs_portfolio_id_virtual_portfolios"
+        },
+        "paper_simulation_runs_previous_run_id_workspace_id_fkey": {
+          "same_definition_named": "fk_paper_simulation_runs_previous_run_id_paper_simulation_runs"
+        }
+      }
+    },
+    "provider_polling_requests": {
+      "constraints": {
+        "fk_provider_polling_requests_credential_ref_id": {
+          "same_definition_named": "fk_provider_polling_requests_credential_ref_id_provider_fc67"
+        }
+      },
+      "indexes": {
+        "ix_provider_polling_requests_credential_ref_id": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_provider_polling_requests_credential_ref_id ON public.provider_polling_requests USING btree (credential_ref_id)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "research_conversation_messages": {
+      "columns": {
+        "event_sequence": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          },
+          "before": {
+            "default": "0",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "research_conversations": {
+      "columns": {
+        "next_context_ordinal": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          },
+          "before": {
+            "default": "0",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        },
+        "next_ordinal": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "bigint"
+          },
+          "before": {
+            "default": "'0'::bigint",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "bigint"
+          }
+        }
+      }
+    },
+    "safety_policy_evaluations": {
+      "missing_from": "after"
+    },
+    "safety_policy_sets": {
+      "missing_from": "after"
+    },
+    "simulated_transactions": {
+      "constraints": {
+        "simulated_transactions_candle_id_fkey": {
+          "same_definition_named": "fk_simulated_transactions_candle_id_candles"
+        },
+        "simulated_transactions_decision_id_workspace_id_fkey": {
+          "same_definition_named": "fk_simulated_transactions_decision_id_hypothetical_decisions"
+        },
+        "simulated_transactions_pkey": {
+          "same_definition_named": "pk_simulated_transactions"
+        },
+        "simulated_transactions_run_id_workspace_id_fkey": {
+          "same_definition_named": "fk_simulated_transactions_run_id_paper_simulation_runs"
+        }
+      }
+    },
+    "virtual_ledger_entries": {
+      "constraints": {
+        "paper_ledger_cash": {
+          "same_definition_named": "ck_virtual_ledger_entries_paper_ledger_cash"
+        },
+        "virtual_ledger_entries_pkey": {
+          "same_definition_named": "pk_virtual_ledger_entries"
+        },
+        "virtual_ledger_entries_run_id_workspace_id_fkey": {
+          "same_definition_named": "fk_virtual_ledger_entries_run_id_paper_simulation_runs"
+        },
+        "virtual_ledger_entries_transaction_id_workspace_id_fkey": {
+          "same_definition_named": "fk_virtual_ledger_entries_transaction_id_simulated_transactions"
+        }
+      }
+    },
+    "virtual_portfolios": {
+      "constraints": {
+        "paper_starting_funds": {
+          "same_definition_named": "ck_virtual_portfolios_paper_starting_funds"
+        },
+        "virtual_portfolios_pkey": {
+          "same_definition_named": "pk_virtual_portfolios"
+        },
+        "virtual_portfolios_user_id_fkey": {
+          "same_definition_named": "fk_virtual_portfolios_user_id_users"
+        },
+        "virtual_portfolios_workspace_id_fkey": {
+          "same_definition_named": "fk_virtual_portfolios_workspace_id_workspaces"
+        }
+      }
+    },
+    "webhook_subscriptions": {
+      "constraints": {
+        "fk_webhook_subscriptions_credential_ref_id": {
+          "same_definition_named": "fk_webhook_subscriptions_credential_ref_id_provider_cre_7cf9"
+        }
+      },
+      "indexes": {
+        "ix_webhook_subscriptions_credential_ref_id": {
+          "before": {
+            "constraint_index": false,
+            "definition": "CREATE INDEX ix_webhook_subscriptions_credential_ref_id ON public.webhook_subscriptions USING btree (credential_ref_id)",
+            "valid": true
+          }
+        }
+      }
+    },
+    "workspace_invitations": {
+      "columns": {
+        "expires_at": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "timestamp with time zone"
+          },
+          "before": {
+            "default": "now()",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "timestamp with time zone"
+          }
+        }
+      }
+    },
+    "workspace_starter_content": {
+      "columns": {
+        "status": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(24)"
+          },
+          "before": {
+            "default": "'pending'::character varying",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "character varying(24)"
+          }
+        },
+        "step": {
+          "after": {
+            "default": null,
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          },
+          "before": {
+            "default": "0",
+            "generated": "",
+            "identity": "",
+            "nullable": false,
+            "type": "integer"
+          }
+        }
+      }
+    }
+  },
+  "revisions": {
+    "local_head": [
+      "202612101300_legacy_contracts"
+    ],
+    "local_replay": [
+      "202612081200_futures_scanner"
+    ],
+    "neon": [
+      "202612081200_futures_scanner"
+    ]
+  },
+  "scope": "public PostgreSQL table catalogs, column types/defaults/nullability/identity/generated, PK/FK/UNIQUE/CHECK, index definitions and validation, native enums. CHECK expression differences may be semantically equivalent. Indexes backing constraints are represented by their constraints.",
+  "table_counts": {
+    "local_head": 226,
+    "neon": 220,
+    "orm": 223
+  }
+}

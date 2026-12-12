@@ -81,7 +81,20 @@ async def test_signup_verification_login_reuse_session_and_logout(
 
     created_session = await auth_service.login(email=email, password=password)
     assert created_session.token.startswith("tai_session_")
+    session_row = await db_session.scalar(select(AuthSession))
+    assert session_row is not None
+    first_seen = session_row.last_seen_at
+    assert first_seen is not None
     assert await auth_service.resolve_session(created_session.token) is not None
+    await db_session.refresh(session_row)
+    assert session_row.last_seen_at == first_seen
+
+    session_row.last_seen_at = datetime.now(UTC) - timedelta(minutes=6)
+    await db_session.commit()
+    assert await auth_service.resolve_session(created_session.token) is not None
+    await db_session.refresh(session_row)
+    assert session_row.last_seen_at is not None
+    assert session_row.last_seen_at > first_seen
 
     await auth_service.revoke_session(created_session.token)
     assert await auth_service.resolve_session(created_session.token) is None

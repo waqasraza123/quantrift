@@ -113,3 +113,32 @@ def test_custom_smoke_write_target_requires_disposable_database() -> None:
             "CUSTOM_DATABASE_URL", "postgresql://user:secret@production.neon.tech/live",
             None, "test", None, True,
         )
+
+
+def test_neon_target_requires_a_distinct_direct_endpoint_and_strict_tls() -> None:
+    from app.core.database_safety import validate_neon_test_target
+
+    dev = "ep-test-branch.region.aws.neon.tech"
+    live = "ep-production.region.aws.neon.tech"
+    url = f"postgresql://quantrift_test_owner:placeholder@{dev}/quantrift_test?ssl=verify-full"
+    approved = {
+        "approved_endpoint": dev,
+        "protected_endpoints": {live.replace(".region", "-pooler.region")},
+        "app_env": "test",
+        "env": None,
+    }
+    assert validate_neon_test_target(url, **approved) == dev
+
+    for unsafe in (
+        url.replace(dev, dev.replace(".region", "-pooler.region")),
+        url.replace("verify-full", "require"),
+        url + f"&host={live}",
+        url.replace(dev, live),
+        url.replace("/quantrift_test?", "/neondb?"),
+    ):
+        with pytest.raises(UnsafeDatabaseTargetError, match="Refusing unapproved Neon"):
+            validate_neon_test_target(unsafe, **approved)
+    with pytest.raises(UnsafeDatabaseTargetError):
+        validate_neon_test_target(url, **{**approved, "protected_endpoints": {dev, live}})
+    with pytest.raises(UnsafeDatabaseTargetError):
+        validate_neon_test_target(url, **{**approved, "env": "production"})

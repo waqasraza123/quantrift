@@ -74,23 +74,32 @@ export async function candlePage(
 
 export async function signalChartEvidence(
   classification: SignalClassification,
+  knownAnalysisRun?: AnalysisRun,
 ) {
   const signal = classification.signal;
+  const existingRun =
+    knownAnalysisRun?.id === signal.analysis_run_id ? knownAnalysisRun : null;
   const [setup, outcomes, analysis, advanced] = await Promise.all([
     getSignalSetupContext(signal.id),
     listSignalOutcomes(signal.id),
-    apiGet<AnalysisRun>(`/analysis-runs/${signal.analysis_run_id}`),
+    existingRun
+      ? null
+      : apiGet<AnalysisRun>(`/analysis-runs/${signal.analysis_run_id}`),
     apiGet<AdvancedFeatureSnapshot>(`/signals/${signal.id}/advanced-features`, {
       optional: true,
     }),
   ]);
   for (const result of [setup, outcomes, analysis, advanced]) {
-    if (!result.ok && result.error.status === 401)
+    if (result && !result.ok && result.error.status === 401)
       throw new TerminalApiError(401, result.error.message);
   }
-  const analysisRun = analysis.ok ? analysis.data : null;
+  const analysisRun = existingRun || (analysis?.ok ? analysis.data : null);
   return {
     analysisRun,
+    artifacts: {
+      setup: artifactStatus(setup),
+      advanced: artifactStatus(advanced),
+    },
     overlays: buildChartOverlays({
       setupContext: setup.ok ? setup.data : null,
       analysisRun,
@@ -101,4 +110,12 @@ export async function signalChartEvidence(
         : null,
     }),
   };
+}
+
+function artifactStatus(result: ApiResult<unknown>) {
+  return result.ok
+    ? "available"
+    : result.error.status === 404
+      ? "empty"
+      : "unavailable";
 }

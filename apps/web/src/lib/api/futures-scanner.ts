@@ -52,7 +52,7 @@ export function listFuturesRuns(workspaceId: string, signal: AbortSignal) {
 export function getFuturesRun(
   workspaceId: string,
   runId: string,
-  signal: AbortSignal,
+  signal?: AbortSignal,
 ) {
   return apiGet<FuturesScanResult>(
     `/workspaces/${encodeURIComponent(workspaceId)}/futures-scanner/runs/${encodeURIComponent(runId)}`,

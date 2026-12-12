@@ -16,6 +16,15 @@ compose evidence and paper-only plans but cannot execute trades or rewrite deter
 
 ## Current Architecture
 
+- 2026-12-10 runtime review confirmed Neon still at `202612081200_futures_scanner`. The applied
+  market-session and data-quality table contracts predate their runtime models. Draft forward
+  reconciliations `202612101200_market_sessions` and `202612101230_data_quality` follow the pending
+  Studio/discovery revisions, followed by `202612101300_legacy_contracts` for exports and playbooks.
+  Unknown legacy confidence stays NULL. Public Neon catalog matched the applied migration replay.
+  No changes applied to Neon. Readiness checks the affected contracts, starter commits artifacts and
+  checkpoints together, and the test harness can verify a separately authorized Neon branch.
+  Futures scanning defaults off. Audit and rollout: `docs/deployment.md`.
+
 - Scheduled historical research discovery and private notification delivery are implemented in source,
   disabled by default (`SCHEDULED_RESEARCH_ENABLED`, `RESEARCH_NOTIFICATIONS_ENABLED`,
   `RESEARCH_EMAIL_DELIVERY_ENABLED`). The existing durable queue owns daily 08:00 Asia/Karachi
@@ -67,10 +76,12 @@ compose evidence and paper-only plans but cannot execute trades or rewrite deter
 - Futures use isolated API-polling provenance and `.P` symbols through the shared candle normalizer,
   validator and bulk store. Immutable workspace-scoped scan results reference fingerprinted canonical
   input windows, with saved history/export and checked candle reads. Migration
-  `202612081200_futures_scanner` follows Phase 6; applied to configured Neon on 2026-12-08. Feature defaults on,
+  `202612081200_futures_scanner` follows Phase 6; applied to configured Neon on 2026-12-08. Originally defaulted on,
   uses bounded network/storage deadlines, cancellation, workspace/global admission and provider
   pacing/cooldown; shared multi-worker admission requires Redis. Existing Spot monitoring is preserved.
-  Source published to main; tests, builds and live feature acceptance remain unrun. Runbook:
+  Source previously published to main. Local updates batch symbol setup, archive candle evidence
+  for displayed candidates and support direct links to saved runs. Local live public-data API and
+  Chromium acceptance passed on disposable PostgreSQL on 2026-12-11. Runbook:
   `apps/api/docs/futures-scanner.md`. This feature and Phase 7 acceptance remain unverified.
 
 - Phase 7 began with HEAD `71ee9c3`, 49 modified tracked paths and 62 untracked entries; all prior

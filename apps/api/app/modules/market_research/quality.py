@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 from uuid import UUID
 
 from app.modules.candles.models import Candle
@@ -82,12 +83,12 @@ def invalid_candle_ids(rows: list[Candle], timeframe: Timeframe) -> tuple[UUID, 
         for row in rows
         if (
             not all(
-                value.is_finite() and value > 0
+                Decimal(value).is_finite() and value > 0
                 for value in (row.open, row.high, row.low, row.close)
             )
             or row.high < max(row.open, row.close, row.low)
             or row.low > min(row.open, row.close)
-            or (row.volume is not None and (not row.volume.is_finite() or row.volume < 0))
+            or (row.volume is not None and (not Decimal(row.volume).is_finite() or row.volume < 0))
             or not timestamp_aligns_with_timeframe(row.timestamp, timeframe)
         )
     )

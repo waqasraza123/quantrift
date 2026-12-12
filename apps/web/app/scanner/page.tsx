@@ -14,12 +14,17 @@ import { DailyWorkflowPanel } from "@/components/daily-workflows/DailyWorkflowPa
 import { RunScanNowPanel } from "@/components/scanner/RunScanNowPanel";
 import { DisclosurePanel } from "@/components/ui/DisclosurePanel";
 import { getScannerData } from "@/lib/api/scanner";
+import { getFuturesRun } from "@/lib/api/futures-scanner";
 
-type ScannerPageProps = { searchParams: Promise<{ workspaceId?: string; runId?: string; workflowRunId?: string }> };
+type ScannerPageProps = { searchParams: Promise<{ workspaceId?: string; runId?: string; workflowRunId?: string; futuresRunId?: string }> };
+const scanIdPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export default async function ScannerPage({ searchParams }: ScannerPageProps) {
   const params = await searchParams;
   const data = await getScannerData(params);
+  const savedFuturesRun = data.workspace && params.futuresRunId && scanIdPattern.test(params.futuresRunId)
+    ? await getFuturesRun(data.workspace.id, params.futuresRunId)
+    : null;
   const needsConfiguration = data.scanConfigs.every((config) => config.status !== "active");
   return (
     <AppShell appName={data.appName} workspaceId={data.workspace?.id} workspaceName={data.workspace?.name}>
@@ -27,7 +32,11 @@ export default async function ScannerPage({ searchParams }: ScannerPageProps) {
         <ScannerHero data={data} />
         {!data.workspace ? <ScannerEmptyState title="Choose your first markets" message="Create a workspace to add watchlists and start scanning." /> : (
           <>
-            <FuturesScanner workspaceId={data.workspace.id} />
+            <FuturesScanner
+              workspaceId={data.workspace.id}
+              initialResult={savedFuturesRun?.ok ? savedFuturesRun.data : undefined}
+              initialError={savedFuturesRun && !savedFuturesRun.ok ? savedFuturesRun.error.message : undefined}
+            />
             {needsConfiguration && <div className="rounded-xl border border-[var(--line)] bg-[var(--accent-soft)] p-4 text-sm text-[var(--strong)]">Start with a preset below, or add your own watchlist and scan schedule.</div>}
             {!needsConfiguration && <RunScanNowPanel data={data} />}
             <ScanResultSignalList data={data} />

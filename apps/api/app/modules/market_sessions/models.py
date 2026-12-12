@@ -25,12 +25,14 @@ class MarketSessionContext(Base):
     __tablename__ = "market_session_contexts"
     __table_args__ = (
         CheckConstraint(
-            "session_label in ('asia', 'london', 'new_york', 'overlap', 'off_hours', 'unknown')",
-            name="market_session_contexts_session_label_allowed",
+            "session_label in ('asia', 'london', 'new_york', 'london_new_york_overlap', "
+            "'asia_london_overlap', 'off_session', 'weekend', 'crypto_24_7', 'unknown', "
+            "'overlap', 'off_hours')",
+            name="supported_labels",
         ),
         CheckConstraint(
             "confidence_score >= 0 and confidence_score <= 1",
-            name="market_session_contexts_confidence_range",
+            name="confidence_range",
         ),
         Index("ix_market_session_contexts_analysis_run_id", "analysis_run_id"),
         Index("ix_market_session_contexts_signal_id", "signal_id"),
@@ -43,14 +45,14 @@ class MarketSessionContext(Base):
         ForeignKey("workspaces.id", ondelete="CASCADE"),
         nullable=False,
     )
-    analysis_run_id: Mapped[UUID | None] = mapped_column(
+    analysis_run_id: Mapped[UUID] = mapped_column(
         PostgresUUID(as_uuid=True),
         ForeignKey("analysis_runs.id", ondelete="CASCADE"),
-        nullable=True,
+        nullable=False,
     )
     signal_id: Mapped[UUID | None] = mapped_column(
         PostgresUUID(as_uuid=True),
-        ForeignKey("signals.id", ondelete="CASCADE"),
+        ForeignKey("signals.id", ondelete="SET NULL"),
         nullable=True,
     )
     symbol_id: Mapped[UUID] = mapped_column(
@@ -62,8 +64,8 @@ class MarketSessionContext(Base):
     context_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     timezone_name: Mapped[str] = mapped_column(String(64), nullable=False)
     session_version: Mapped[str] = mapped_column(String(32), nullable=False)
-    session_label: Mapped[str] = mapped_column(String(32), nullable=False)
-    confidence_score: Mapped[Decimal] = mapped_column(Numeric(5, 4), nullable=False)
+    session_label: Mapped[str] = mapped_column(String(40), nullable=False)
+    confidence_score: Mapped[Decimal | None] = mapped_column(Numeric(5, 4), nullable=True)
     context_json: Mapped[dict[str, object]] = mapped_column(
         JSONB,
         nullable=False,

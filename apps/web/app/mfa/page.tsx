@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { MfaCard } from "@/components/auth/MfaCard";
-import { getCurrentIdentity } from "@/lib/api/auth";
+import { getServerIdentity } from "@/lib/api/server-auth";
 import { authModeHref, safeAuthDestination } from "@/lib/auth/redirects";
 import { getMfaToken } from "../api/auth/mfa/cookie";
 import { getAuthSessionToken } from "../api/auth/session";
@@ -14,7 +14,7 @@ export default async function MfaPage({ searchParams }: { searchParams: Promise<
   const { next } = await searchParams;
   if (!(await getMfaToken())) {
     if (await getAuthSessionToken()) {
-      const identity = await getCurrentIdentity();
+      const identity = await getServerIdentity();
       if (identity.ok && identity.data.authenticated) redirect(safeAuthDestination(next));
     }
     redirect(authModeHref("login", next));

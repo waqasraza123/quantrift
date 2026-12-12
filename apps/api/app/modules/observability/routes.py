@@ -5,10 +5,11 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, status
 from fastapi.responses import PlainTextResponse
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import Settings, build_async_database_url
+from app.config import Settings
 from app.core.errors import AppError
+from app.db.session import get_async_session_factory
 from app.modules.observability.metrics import (
     collect_observability_metrics,
     observability_metrics_to_prometheus,
@@ -116,16 +117,9 @@ def ensure_metrics_enabled(settings: Settings) -> None:
 async def optional_observability_session(
     settings: Settings,
 ) -> AsyncIterator[AsyncSession | None]:
-    if settings.database_url is None:
+    factory = get_async_session_factory(settings)
+    if factory is None:
         yield None
         return
-    engine = create_async_engine(
-        build_async_database_url(settings.database_url),
-        pool_pre_ping=True,
-    )
-    try:
-        session_factory = async_sessionmaker(engine, expire_on_commit=False)
-        async with session_factory() as session:
-            yield session
-    finally:
-        await engine.dispose()
+    async with factory() as session:
+        yield session

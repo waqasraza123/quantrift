@@ -1,4 +1,4 @@
-import { getCurrentIdentity } from "@/lib/api/auth";
+import { getServerIdentity } from "@/lib/api/server-auth";
 import { ResearchInboxLink } from "@/components/research-scanner/ResearchInboxLink";
 import { AppShell } from "@/components/layout/AppShell";
 import { EmptyState } from "@/components/empty-states/empty-state";
@@ -20,7 +20,7 @@ type NotificationsPageProps = {
 
 export default async function NotificationsPage({ searchParams }: NotificationsPageProps) {
   const params = await searchParams;
-  const [data, identity] = await Promise.all([getNotificationInboxData(params), getCurrentIdentity()]);
+  const [data, identity] = await Promise.all([getNotificationInboxData(params), getServerIdentity()]);
 
   return (
     <AppShell appName={data.appName} workspaceId={data.workspace?.id} workspaceName={data.workspace?.name}>

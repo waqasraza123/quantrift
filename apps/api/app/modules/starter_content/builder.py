@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import Settings
 from app.core.errors import AppError
 from app.core.time import utc_now
+from app.modules.advanced_features.service import AdvancedFeatureSnapshotService
 from app.modules.analysis.models import AnalysisRun
 from app.modules.analysis.schemas import AnalysisRunCreate
 from app.modules.analysis.service import AnalysisService
@@ -249,8 +250,13 @@ class StarterContentBuilder:
     async def prepare_analysis(self, code: str) -> None:
         existing = await self.analysis(code)
         if existing is not None:
-            if existing.status != "completed":
-                await AnalysisService(self.session).retry_run(existing.id)
+            if existing.status == "completed":
+                return
+            run = await AnalysisService(self.session).retry_run(existing.id)
+            if run.status != "completed":
+                raise AppError(
+                    409, "starter_analysis_incomplete", "Sample analysis is not complete"
+                )
             return
         symbol = await self.symbol(code)
         candles = (
@@ -313,6 +319,9 @@ class StarterContentBuilder:
         if not signals:
             raise AppError(409, "starter_signal_missing", "Sample signals need preparation")
         read_models = ReadModelService(self.session, self.settings)
+        features = AdvancedFeatureSnapshotService(self.session, self.settings)
+        for analysis_run_id in dict.fromkeys(signal.analysis_run_id for signal in signals):
+            await features.generate_for_analysis_run(analysis_run_id)
         for signal in signals:
             await SetupContextService(self.session, self.settings).build_for_signal(signal.id)
             await SignalPriorityService(self.session, self.settings).score_signal(signal.id)

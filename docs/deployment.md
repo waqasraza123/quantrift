@@ -36,6 +36,168 @@ keys, prices, and portal configurations. Register the snapshot webhook destinati
 `https://www.quantrift.live/api/stripe/webhook` and store that destination's signing secret in
 `STRIPE_WEBHOOK_SECRET`. See [the billing runbook](billing.md) for events and worker setup.
 
+## Database readiness and December 10, 2026 findings
+
+- `/health/live` measures the HTTP process. `/health/db` checks database connectivity via the
+  application pool. `/health/ready` also checks the market-session and data-quality columns used by
+  historical research. A reachable database with an incompatible schema returns HTTP 503 with
+  `reason: schema_incompatible`. This is a targeted readiness check, not a full schema audit.
+- The configured Neon database was inspected in explicit read-only transactions. Its Alembic head
+  was `202612081200_futures_scanner`. The pre-existing pending revisions were
+  `202612081600_indicator_studio` (three native Studio tables) and
+  `202612082000_research_discovery` (three discovery tables and queue/notification constraints).
+  Draft fixes add `202612101200_market_sessions` and `202612101230_data_quality`. None were applied.
+- Cold pooled Neon checkout was 4.23–4.61 seconds and direct checkout was 4.52 seconds. Warm
+  independent checkout with pre-ping took 0.74–1.03 seconds without pool contention. Once checked
+  out, warm repeated statements in the same transaction took 0.24–0.28 seconds. PostgreSQL reported
+  0.014–0.022 ms on `SELECT 1` and 0.026–0.029 ms on a bounded active-symbol sample.
+  This measures client round trips from the development machine, not production endpoint p95.
+- The original Futures storage phase has a 15-second budget. It acquires a workspace advisory lock,
+  issues at least two SQL statements per symbol, then writes candle windows and commits. At the
+  measured latency a large scan can exhaust the storage budget before candle persistence.
+  The specific 108-second request has no stage trace, so lock wait, acquisition, cancellation
+  cleanup, and proxy timing cannot be apportioned. Keep the scanner disabled during this work.
+- Starter setup runs a sequence of 22 checkpoints, with builder operations that can commit before
+  the checkpoint. Retries now include an expected step, poll leased work through GET, and pause on
+  failures. A full follow-up should unify durable step ownership with writes or move the operation
+  onto the existing job queue. An interrupted step can leave committed artifacts to reconcile.
+
+| Table | Observed differences from the runtime model before the fixes |
+| --- | --- |
+| `market_session_contexts` | The applied 20260502 migration created `reference_time`, `timezone` and `metadata_json`. Missing `context_time`, `timezone_name`, `context_json` and `confidence_score`. Legacy session region, market type, open/weekend, summary and overlap metadata are retained. The draft handles legacy labels, matching analysis-run nullability and signal delete behavior. Existing analysis-run/version uniqueness can still prevent separate run and signal contexts for that version. |
+| `data_quality_runs` | Missing `candle_count`, `summary_json`, `quality_version`, `error_message` and `live_subscription_id`. Legacy columns are `checked_candle_count`, `summary` and `metadata_json`. The draft adds the requested contract and preserves legacy values. The database score is `numeric(6,5)` versus model `numeric(5,4)`. |
+| `data_quality_findings` | Legacy `expected_value`, `observed_value`, `live_subscription_id`, `source_id`, `symbol_id`, `timeframe` and `timestamp`. Existing widths differ for finding type, severity and message. |
+| `intelligence_dataset_exports` | Missing `export_format`, `item_count`, `requested_limit` and `summary_json`. Existing legacy columns are `content_json`, `dataset_type`, `description`, `manifest_json`, `name`, `record_count` and `storage_mode`. |
+| `intelligence_dataset_export_items` | Missing `analysis_run_id`, `item_json`, `redaction_json`, `sequence_number` and `signal_id`. Existing legacy columns are `record_json`, `record_key`, `redaction_warnings_json`, `source_id` and `source_type`. |
+| `operator_playbooks` | Missing `is_enabled`, `priority` and `rules_json`. Legacy `is_active`, `metadata_json`, `recommended_actions_json`, `severity`, `trigger_rules_json` and `workspace_id`. Key, name and version widths differ. |
+| `operator_playbook_evaluations` | Missing `input_json`, `playbook_id`, `rationale`, `recommendation_type`, `result_json`, `subject_id` and `subject_type`. Legacy `evidence_json`, `matched`, `playbook_key`, `playbook_version`, `recommended_actions_json`, `severity`, `source_id`, `source_type`, `summary`, `title` and `updated_at`. Status width differs. |
+| `safety_policy_sets`, `safety_policy_evaluations` | Created by an applied migration and present without runtime ORM models. No deletion is proposed. |
+
+The comparison covers public tables, mapped columns, nullability and column types. It is not an
+exhaustive trigger, privilege or policy comparison. The expanded [catalog inventory](schema-catalog-drift.json)
+also covers defaults, identity/generated columns, primary and foreign keys, unique and CHECK
+constraints, standalone indexes, validation state and native enums. It records 220 live public
+tables, 226 tables after a local replay to the proposed head, and 223 ORM tables. Neon and local
+replay to the live revision had identical catalog definitions in this comparison. There are no
+runtime ORM tables or mapped columns missing after the proposed head. Remaining differences are
+recorded individually, including preserved legacy fields, server defaults, migration-only
+integrity constraints, and equivalent definitions with different names.
+
+The final revision is `202612101300_legacy_contracts`. It preserves export and playbook legacy
+fields and backfills confirmed equivalents. Legacy export payloads stay stored outside the JSONL
+download path until redaction can be established. Unknown market-session confidence and legacy
+evaluation recommendations are SQL NULL. Global and workspace playbooks have separate unique
+indexes. Older app versions that write these contracts need a controlled cutover.
+
+The readiness probe covers required shapes in market sessions, data quality, dataset exports and
+operator playbooks. Studio and scheduled discovery remain feature-gated. Their unapplied downgrade
+paths reject dropping saved data. Starter lease acquisition uses a short transaction. Each of the
+22 checkpoints commits its writes and progress together; internal service commits release
+savepoints. Browser progress is bounded, a busy lease is polled with GET, and terminal tools
+remain mounted while optional samples and evidence load. A durable queue conversion would require
+operating the worker in interactive development and migrating existing lease ownership. The
+current bounded workflow resumes from the last committed checkpoint after lease expiry.
+
+| Stage | Earlier read-only Neon probe | Current read-only Neon probe |
+| --- | ---: | ---: |
+| Cold pooled acquisition | 4.23–4.61 s | 5.99 s |
+| Warm acquisition including pre-ping | 0.74–1.03 s | 0.73–0.96 s |
+| Warm SQL round trip in the transaction | 0.24–0.28 s | 0.240–0.248 s |
+| PostgreSQL execution of bounded symbol read | 0.026–0.029 ms | 0.027–0.036 ms |
+| Application serialization of returned IDs | Not separately timed | 0.026–0.067 ms |
+| Transaction completion (read-only rollback) | Not separately timed | 0.238–0.248 s |
+
+On disposable loopback PostgreSQL, synthetic-account ASGI medians were 1.49 ms for liveness,
+3.29 ms for readiness, 5.75 ms for `/auth/me`, 23.03 ms for workspace context and 22.82 ms for
+symbols. The latter three ran one, two and two SQL statements respectively, with billing off and
+a recent heartbeat. Loopback timings do not establish the remote acceptance target. Terminal
+bootstrap uses workspace context and symbols concurrently, and reuses a loaded analysis run
+for chart evidence. Dataset writes skip two redundant refreshes, and default playbooks use a
+batch upsert and read. The generic notification adapter path still holds its transaction across
+delivery. Research delivery already commits its attempt receipt before calling the provider, and
+registration commits the account before email delivery.
+
+### Isolated Neon verification
+
+1. In Neon Console, select the QuantRift project, open **Branches → New branch**, choose the
+   production parent, name the branch `quantrift-runtime-verification`, and choose **Schema only**.
+   Create a dedicated read/write compute. Confirm its direct endpoint differs from every
+   production endpoint. [Neon branch instructions](https://neon.com/docs/manage/branches)
+2. On the new branch only, create the role `quantrift_test_owner` and a new, empty database
+   `quantrift_test` owned by that role. Use the new database for automated tests because the
+   test fixtures migrate it and truncate application data. Use the direct compute connection
+   string, and set its only query parameter to `ssl=verify-full` for the asyncpg test harness.
+   [Neon databases](https://neon.com/docs/manage/databases)
+3. With the Console SQL editor pinned to the newly created database and test role, create the
+   authorization marker below. Replace `<direct-development-host>` with the exact direct hostname.
+   Keep saved credentials in the ignored test env file.
+
+```sql
+CREATE SCHEMA quantrift_test_guard;
+CREATE TABLE quantrift_test_guard.authorization (
+    endpoint text PRIMARY KEY,
+    database_name name NOT NULL,
+    database_role name NOT NULL
+);
+INSERT INTO quantrift_test_guard.authorization
+VALUES ('<direct-development-host>', current_database(), current_user);
+```
+
+From the repository root, copy `apps/api/.env.neon-test.example` to
+`apps/api/.env.neon-test`. Set `TEST_NEON_DATABASE_URL` and `TEST_NEON_APPROVED_ENDPOINT` to the
+new database connection and direct hostname. Set `TEST_NEON_PROTECTED_ENDPOINTS` to the comma-separated
+production endpoint hostnames. The harness also blocks the configured API env file's endpoints and
+treats each pooler hostname as an alias for its direct endpoint. It verifies the marker in a
+read-only transaction before any migration or test fixture can write.
+
+```sh
+cd apps/api
+set -a
+. ./.env.neon-test
+set +a
+unset TEST_DATABASE_URL
+.venv/bin/python -m pytest -q \
+  app/tests/test_historical_artifacts_integration.py \
+  app/tests/test_auth_email_verification_integration.py \
+  app/tests/test_market_research_integration.py \
+  app/tests/test_research_scanner_integration.py \
+  app/tests/test_research_copilot_integration.py \
+  app/tests/test_paper_lab_integration.py \
+  app/tests/unit/test_native_indicators.py
+DATABASE_URL="$TEST_NEON_DATABASE_URL" PYTHONPATH=. \
+  .venv/bin/python scripts/benchmark_database_reads.py
+```
+
+For interactive API verification, start from an empty working directory so the production-linked
+API env file is never loaded. Pass only the isolated configuration to the API. Use the mocked
+auth/email and research providers from the test suites for account and delivery verification.
+
+```sh
+quantrift_api_dir="$PWD"
+quantrift_run_dir="$(mktemp -d)"
+(
+  cd "$quantrift_run_dir"
+  DATABASE_URL="$TEST_NEON_DATABASE_URL" DIRECT_URL= AUTH_MODE=session AUTH_ENABLED=true \
+  AUTH_EMAIL_PROVIDER=disabled BILLING_ENABLED=false FUTURES_SCANNER_ENABLED=false \
+  "$quantrift_api_dir/.venv/bin/python" -m uvicorn --app-dir "$quantrift_api_dir" app.main:app
+)
+```
+
+In a separate terminal, use the existing local web session/proxy configuration and verify
+`/health/live`, `/health/db` and `/health/ready` on port 8000. Exercise historical candles and
+chart rendering with synthetic workspace fixtures. Enable Studio and discovery only on the
+isolated process when verifying those features. Keep research email delivery and Futures disabled.
+
+### Production migration review
+
+After an isolated Neon run, compare the production revision and catalog to this inventory, create
+a protected recovery branch or equivalent restore point, and schedule a maintenance window for the
+affected writers. Review row counts and backfill duration on the isolated branch. Have an authorized
+operator approve and apply the pinned five-revision chain against the verified direct Neon endpoint.
+Keep database DDL out of application startup. Check revision, raw legacy values, feature flags and
+readiness before resuming writers. Roll forward if data was written under the newer contract;
+guarded downgrades reject loss of new or legacy audit data.
+
 ## API Image
 
 Build from the repository root:

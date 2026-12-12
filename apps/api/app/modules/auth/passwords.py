@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
-from sqlalchemy import select
+from sqlalchemy import and_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -40,6 +40,7 @@ PASSWORD_HASHER = PasswordHasher(
     salt_len=16,
 )
 SESSION_TOKEN_PREFIX = "tai_session_"
+SESSION_ACTIVITY_INTERVAL = timedelta(minutes=5)
 
 
 @dataclass(frozen=True)
@@ -130,13 +131,17 @@ class PasswordAuthService:
         if not self.settings.auth_password_enabled:
             raise AppError(404, "password_auth_disabled", "Password authentication is disabled")
         normalized_email = normalize_email(email)
-        credential = (await self.session.execute(
-            select(AuthPasswordCredential).where(
-                AuthPasswordCredential.email == normalized_email,
-            ).with_for_update()
-        )).scalar_one_or_none()
-        if credential is None:
+        result = await self.session.execute(
+            select(AuthPasswordCredential, User, Workspace)
+            .join(User, User.id == AuthPasswordCredential.user_id)
+            .join(Workspace, Workspace.id == AuthPasswordCredential.workspace_id)
+            .where(AuthPasswordCredential.email == normalized_email)
+            .with_for_update(of=AuthPasswordCredential)
+        )
+        row = result.one_or_none()
+        if row is None:
             raise invalid_credentials_error()
+        credential, user, workspace = row
         now = datetime.now(UTC)
         if credential.status != AuthIdentityStatus.ACTIVE.value:
             raise invalid_credentials_error()
@@ -154,9 +159,7 @@ class PasswordAuthService:
                 "email_unverified",
                 "Verify your email address before signing in",
             )
-        user = await self.session.get(User, credential.user_id)
-        workspace = await self.session.get(Workspace, credential.workspace_id)
-        if user is None or workspace is None or user.workspace_id != workspace.id:
+        if user.workspace_id != workspace.id:
             raise invalid_credentials_error()
         credential.failed_attempts = 0
         credential.locked_until = None
@@ -174,40 +177,50 @@ class PasswordAuthService:
         if not self.settings.auth_password_enabled:
             return None
         token_hash = hash_session_token(token)
-        statement = select(AuthSession).where(
-            AuthSession.token_hash == token_hash,
-            AuthSession.status == AuthSessionStatus.ACTIVE.value,
+        statement = (
+            select(AuthSession, User, Workspace, AuthPasswordCredential, AuthMfaFactor)
+            .join(User, User.id == AuthSession.user_id)
+            .join(Workspace, Workspace.id == AuthSession.workspace_id)
+            .outerjoin(
+                AuthPasswordCredential,
+                and_(
+                    AuthPasswordCredential.user_id == User.id,
+                    AuthPasswordCredential.workspace_id == User.workspace_id,
+                ),
+            )
+            .outerjoin(AuthMfaFactor, AuthMfaFactor.credential_id == AuthPasswordCredential.id)
+            .where(
+                AuthSession.token_hash == token_hash,
+                AuthSession.status == AuthSessionStatus.ACTIVE.value,
+            )
         )
-        result = await self.session.execute(statement)
-        auth_session = result.scalar_one_or_none()
-        if auth_session is None:
+        row = (await self.session.execute(statement)).one_or_none()
+        if row is None:
             return None
+        auth_session, user, workspace, credential, factor = row
         now = datetime.now(UTC)
         if auth_session.expires_at <= now:
             auth_session.status = AuthSessionStatus.EXPIRED.value
             await self.session.commit()
             return None
-        user = await self.session.get(User, auth_session.user_id)
-        workspace = await self.session.get(Workspace, auth_session.workspace_id)
-        if user is None or workspace is None:
-            return None
+        workspace_changed = False
         try:
             identity = await build_user_identity(self.session, self.settings, user, workspace, IdentitySource.SESSION)
-        except AppError:
-            workspace = await self.session.get(Workspace, user.workspace_id)
-            if workspace is None:
+        except AppError as error:
+            if error.status_code != 403 or user.workspace_id == workspace.id:
+                raise
+            home_workspace = await self.session.get(Workspace, user.workspace_id)
+            if home_workspace is None:
                 return None
-            auth_session.workspace_id = workspace.id
-            identity = await build_user_identity(self.session, self.settings, user, workspace, IdentitySource.SESSION)
-        credential = await self.get_credential_by_user(
-            user_id=auth_session.user_id,
-            workspace_id=user.workspace_id,
-        )
+            auth_session.workspace_id = home_workspace.id
+            workspace_changed = True
+            identity = await build_user_identity(
+                self.session, self.settings, user, home_workspace, IdentitySource.SESSION
+            )
         if credential is None or credential.email_verified_at is None or credential.status != AuthIdentityStatus.ACTIVE.value:
             auth_session.status = AuthSessionStatus.REVOKED.value
             await self.session.commit()
             return None
-        factor = await self.session.get(AuthMfaFactor, credential.id)
         if self.settings.auth_mfa_required or (factor is not None and factor.enabled_at is not None):
             if (
                 factor is None or factor.enabled_at is None
@@ -216,8 +229,21 @@ class PasswordAuthService:
                 auth_session.status = AuthSessionStatus.REVOKED.value
                 await self.session.commit()
                 return None
-        auth_session.last_seen_at = now
-        await self.session.commit()
+        cutoff = now - SESSION_ACTIVITY_INTERVAL
+        if auth_session.last_seen_at is None or auth_session.last_seen_at < cutoff:
+            await self.session.execute(
+                update(AuthSession)
+                .where(
+                    AuthSession.id == auth_session.id,
+                    AuthSession.status == AuthSessionStatus.ACTIVE.value,
+                    (AuthSession.last_seen_at.is_(None) | (AuthSession.last_seen_at < cutoff)),
+                )
+                .values(last_seen_at=now)
+                .execution_options(synchronize_session=False)
+            )
+            await self.session.commit()
+        elif workspace_changed:
+            await self.session.commit()
         return identity
 
     async def revoke_session(self, token: str) -> None:

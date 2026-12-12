@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getCurrentIdentity } from "@/lib/api/auth";
+import { getServerIdentity } from "@/lib/api/server-auth";
 import { listWorkspaces } from "@/lib/api/market";
 import { getPublicEnv } from "@/config/env";
 import { AppShell } from "@/components/layout/AppShell";
@@ -19,7 +19,7 @@ export default async function ResearchScannerPage({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const params = await searchParams;
-  const identity = await getCurrentIdentity();
+  const identity = await getServerIdentity();
   if (
     getPublicEnv().authMode === "session" &&
     ((!identity.ok && identity.error.status === 401) ||

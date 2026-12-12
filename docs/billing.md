@@ -122,8 +122,8 @@ cd apps/api
 ```
 
 Enable `BILLING_ENABLED=true` only when the catalog, webhook, origins, database, and worker are
-configured. API startup records the launch cutoff once; registration also ensures it exists
-before creating a new workspace. The optional activation command uses the same persisted cutoff:
+configured. Run the activation command at launch to record the transition cutoff. Registration
+also ensures it exists before creating a new workspace. API startup does not write to the database.
 
 ```sh
 .venv/bin/python -m app.modules.billing.cli activate

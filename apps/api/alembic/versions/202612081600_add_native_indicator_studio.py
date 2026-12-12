@@ -73,6 +73,12 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.execute(
+        "DO $$ BEGIN IF EXISTS (SELECT 1 FROM native_studio_preferences) OR "
+        "EXISTS (SELECT 1 FROM native_chart_drawings) OR "
+        "EXISTS (SELECT 1 FROM native_indicator_profiles) THEN RAISE EXCEPTION "
+        "'Indicator Studio downgrade would discard user data'; END IF; END $$"
+    )
     op.drop_table("native_studio_preferences")
     op.drop_table("native_chart_drawings")
     op.drop_table("native_indicator_profiles")

@@ -305,7 +305,8 @@ export const TerminalChart = forwardRef<
         : null;
       const focus =
         current.researchCutoff &&
-        current.researchFocus?.snapshotId === current.researchSnapshotId &&
+        current.researchFocus &&
+        current.researchFocus.snapshotId === current.researchSnapshotId &&
         timeframeToMilliseconds(current.researchFocus.timeframe) ===
           current.candleDurationMs
           ? current.researchFocus

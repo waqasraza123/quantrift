@@ -19,21 +19,36 @@ import styles from "./FuturesScanner.module.css";
 const defaultQuestion =
   "Find me top 10 coins on Binance Futures for long and 10 for short candidates";
 
-export function FuturesScanner({ workspaceId }: { workspaceId: string }) {
+type FuturesScannerProps = {
+  workspaceId: string;
+  initialResult?: FuturesScanResult;
+  initialError?: string;
+};
+
+export function FuturesScanner(props: FuturesScannerProps) {
   return (
-    <WorkspaceFuturesScanner key={workspaceId} workspaceId={workspaceId} />
+    <WorkspaceFuturesScanner
+      key={`${props.workspaceId}:${props.initialResult?.scan_id || props.initialError || ""}`}
+      {...props}
+    />
   );
 }
 
-function WorkspaceFuturesScanner({ workspaceId }: { workspaceId: string }) {
+function WorkspaceFuturesScanner({
+  workspaceId,
+  initialResult,
+  initialError,
+}: FuturesScannerProps) {
   const [configuration, setConfiguration] = useState<FuturesScanRequest | null>(
     null,
   );
   const [question, setQuestion] = useState(defaultQuestion);
   const [enabled, setEnabled] = useState(false);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<FuturesScanResult | null>(null);
+  const [error, setError] = useState<string | null>(initialError ?? null);
+  const [result, setResult] = useState<FuturesScanResult | null>(
+    initialResult ?? null,
+  );
   const [now, setNow] = useState(0);
   const [exportUrl, setExportUrl] = useState<string | null>(null);
   const [history, setHistory] = useState<FuturesRunSummary[]>([]);
@@ -76,6 +91,7 @@ function WorkspaceFuturesScanner({ workspaceId }: { workspaceId: string }) {
 
   useEffect(() => {
     if (!result) return;
+    setNow(Date.now());
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     const url = URL.createObjectURL(
       new Blob([JSON.stringify(result, null, 2)], { type: "application/json" }),
@@ -100,7 +116,6 @@ function WorkspaceFuturesScanner({ workspaceId }: { workspaceId: string }) {
     event.preventDefault();
     if (!configuration || pending || historyPending || controller.current)
       return;
-    controller.current?.abort();
     const request = new AbortController();
     controller.current = request;
     setPending(true);
@@ -140,7 +155,6 @@ function WorkspaceFuturesScanner({ workspaceId }: { workspaceId: string }) {
 
   async function loadSaved(runId: string) {
     if (!runId || pending || historyPending || controller.current) return;
-    controller.current?.abort();
     const request = new AbortController();
     controller.current = request;
     setHistoryPending(true);
@@ -171,7 +185,11 @@ function WorkspaceFuturesScanner({ workspaceId }: { workspaceId: string }) {
   const expired = result !== null && now >= Date.parse(result.expires_at);
 
   return (
-    <section className={styles.panel} aria-label="Binance Futures screener">
+    <section
+      id="binance-futures"
+      className={styles.panel}
+      aria-label="Binance Futures screener"
+    >
       <h2>Binance Futures · Long & short candidates</h2>
       <p className={styles.muted}>
         Scan active USDT perpetual crypto contracts. Intraday uses 1h context

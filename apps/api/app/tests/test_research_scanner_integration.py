@@ -191,6 +191,7 @@ async def test_restart_resumes_next_dataset_and_reports_partial_native_coverage(
         is_active=True,
     )
     db_session.add(second)
+    await db_session.flush()
     for row in candle_fixture([100 + index % 10 for index in range(300)]):
         row.id = uuid5(second.id, row.timestamp.isoformat())
         row.workspace_id, row.symbol_id, row.source_id = (

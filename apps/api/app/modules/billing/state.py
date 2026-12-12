@@ -25,6 +25,9 @@ class Entitlement:
 
 
 async def activate_billing(session: AsyncSession) -> BillingRollout:
+    rollout = await session.get(BillingRollout, "launch")
+    if rollout is not None:
+        return rollout
     await session.execute(insert(BillingRollout).values(
         key="launch", activated_at=utc_now(),
     ).on_conflict_do_nothing(index_elements=["key"]))

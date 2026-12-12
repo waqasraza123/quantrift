@@ -31,11 +31,11 @@ class ProviderPollingRequest(Base):
             name="provider_polling_requests_counts_non_negative",
         ),
         CheckConstraint(
-            "limit is null or limit > 0",
+            '"limit" is null or "limit" > 0',
             name="provider_polling_requests_limit_positive",
         ),
         Index(
-            "ix_provider_polling_requests_workspace_provider_symbol_timeframe",
+            "ix_provider_polling_workspace_provider_symbol_timeframe",
             "workspace_id",
             "provider",
             "symbol_id",

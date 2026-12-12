@@ -581,7 +581,7 @@ export function useTerminalWorkspace({
     matchingRuns[0];
   const signalId = params.get("signalId");
   const signalQuery = useQuery({
-    queryKey: ["terminal-signal", context, signalId, selectedRun?.id],
+    queryKey: ["terminal-signal", context, signalId ? "signal" : "run", signalId || selectedRun?.id],
     enabled:
       !nativeActive &&
       bottomTab !== "Paper Lab" &&
@@ -606,7 +606,7 @@ export function useTerminalWorkspace({
   const evidence = useQuery({
     queryKey: ["terminal-evidence", context, classification?.signal.id],
     enabled: !!classification,
-    queryFn: () => signalChartEvidence(classification!),
+    queryFn: () => signalChartEvidence(classification!, selectedRun),
   });
   const zones = useMemo(
     () =>

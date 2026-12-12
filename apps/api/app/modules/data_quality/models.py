@@ -33,6 +33,7 @@ class DataQualityScopeType(StrEnum):
     CANDLE_RANGE = "candle_range"
     DATA_SOURCE = "data_source"
     LIVE_SUBSCRIPTION = "live_subscription"
+    WORKSPACE = "workspace"
 
 
 class DataQualityLabel(StrEnum):
@@ -58,11 +59,12 @@ class DataQualityRun(Base):
             name="data_quality_runs_status_allowed",
         ),
         CheckConstraint(
-            "scope_type in ('candle_range', 'data_source', 'live_subscription')",
+            "scope_type in ('candle_range', 'data_source', 'live_subscription', 'workspace')",
             name="data_quality_runs_scope_type_allowed",
         ),
         CheckConstraint(
-            "quality_label in ('strong', 'acceptable', 'degraded', 'poor', 'insufficient_data')",
+            "quality_label in ('strong', 'acceptable', 'degraded', 'poor', 'insufficient_data', "
+            "'insufficient')",
             name="data_quality_runs_quality_label_allowed",
         ),
         CheckConstraint(
@@ -110,7 +112,7 @@ class DataQualityRun(Base):
     finding_count: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
     )
-    quality_score: Mapped[Decimal] = mapped_column(Numeric(5, 4), nullable=False)
+    quality_score: Mapped[Decimal] = mapped_column(Numeric(6, 5), nullable=False)
     quality_label: Mapped[str] = mapped_column(String(32), nullable=False)
     summary_json: Mapped[dict[str, object]] = mapped_column(
         JSONB,
@@ -127,7 +129,7 @@ class DataQualityFinding(Base):
     __tablename__ = "data_quality_findings"
     __table_args__ = (
         CheckConstraint(
-            "severity in ('info', 'low', 'medium', 'high')",
+            "severity in ('info', 'low', 'medium', 'high', 'critical')",
             name="data_quality_findings_severity_allowed",
         ),
         Index("ix_data_quality_findings_run_id", "data_quality_run_id"),
@@ -146,9 +148,9 @@ class DataQualityFinding(Base):
         ForeignKey("data_quality_runs.id", ondelete="CASCADE"),
         nullable=False,
     )
-    finding_type: Mapped[str] = mapped_column(String(80), nullable=False)
-    severity: Mapped[str] = mapped_column(String(16), nullable=False)
-    message: Mapped[str] = mapped_column(Text, nullable=False)
+    finding_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    severity: Mapped[str] = mapped_column(String(32), nullable=False)
+    message: Mapped[str] = mapped_column(String(1000), nullable=False)
     metadata_json: Mapped[dict[str, object]] = mapped_column(
         JSONB,
         nullable=False,

@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 
 from app.core.schemas import ApiReadSchema, ApiSchema
 from app.modules.data_quality.models import (
@@ -57,6 +57,11 @@ class DataQualityRunRead(ApiReadSchema):
     error_message: str | None
     created_at: datetime
     updated_at: datetime
+
+    @field_validator("quality_label", mode="before")
+    @classmethod
+    def normalize_legacy_quality_label(cls, value: str) -> str:
+        return "insufficient_data" if value == "insufficient" else value
 
 
 class DataQualityFindingRead(ApiReadSchema):

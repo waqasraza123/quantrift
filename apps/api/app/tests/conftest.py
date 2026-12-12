@@ -146,6 +146,8 @@ APP_TABLES = (
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    if os.environ.get("TEST_NEON_DATABASE_URL"):
+        return
     if os.environ.get("TEST_DATABASE_URL"):
         validate_test_database_url_safety()
         return
@@ -175,6 +177,9 @@ def validate_test_database_url_safety() -> None:
 
 @pytest.fixture(scope="session")
 def test_database_url() -> str:
+    neon_url = os.environ.get("TEST_NEON_DATABASE_URL")
+    if neon_url:
+        return neon_url
     test_url = os.environ.get("TEST_DATABASE_URL")
     if test_url is None:
         pytest.skip(TEST_DATABASE_SKIP_REASON)

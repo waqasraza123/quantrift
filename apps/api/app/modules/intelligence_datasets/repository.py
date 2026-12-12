@@ -23,13 +23,11 @@ class IntelligenceDatasetRepository:
     ) -> IntelligenceDatasetExport:
         self.session.add(export)
         await self.session.flush()
-        await self.session.refresh(export)
         for item in items:
             item.export_id = export.id
             item.workspace_id = export.workspace_id
         self.session.add_all(items)
         await self.session.flush()
-        await self.session.refresh(export)
         return export
 
     async def list_exports(

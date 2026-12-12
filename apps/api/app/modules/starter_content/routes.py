@@ -57,4 +57,6 @@ async def prepare_starter_content(
     if not request.app.state.settings.starter_content_enabled:
         return StarterContentRead(status="disabled", total_steps=TOTAL_STEPS, can_initialize=False)
     service = StarterContentService(session, request.app.state.settings, workspace_id)
-    return await service.disable() if payload.action == "disable" else await service.advance()
+    if payload.action == "disable":
+        return await service.disable()
+    return await service.advance(payload.expected_step)

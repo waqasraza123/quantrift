@@ -72,3 +72,19 @@ async def test_active_lease_prevents_a_second_preparation_run() -> None:
     assert result.busy
     assert result.step == 4
     builder.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_replayed_step_does_not_start_the_next_step() -> None:
+    workspace_id = uuid4()
+    state = WorkspaceStarterContent(workspace_id=workspace_id, status="pending", step=4)
+    session = AsyncMock(spec=AsyncSession)
+    session.scalar.return_value = state
+    session.get.return_value = state
+
+    with patch("app.modules.starter_content.service.StarterContentBuilder") as builder:
+        result = await StarterContentService(session, Settings(), workspace_id).advance(3)
+
+    assert result.step == 4
+    builder.assert_not_called()
+    session.rollback.assert_awaited_once()

@@ -1,10 +1,11 @@
+import asyncio
+
 from fastapi import APIRouter, Request, Response, status
 from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from app.config import Settings, build_async_database_url
+from app.config import Settings
 from app.core.rate_limit import check_redis_connection
-from app.db.session import check_database_connection
+from app.db.session import check_database_connection, get_async_session_factory
 from app.modules.live.operational import LiveWorkerHealth, collect_live_worker_health
 
 router = APIRouter(tags=["health"])
@@ -19,12 +20,14 @@ class HealthResponse(BaseModel):
 class DatabaseHealthResponse(BaseModel):
     status: str
     database: str
+    reason: str | None = None
 
 
 class ReadyHealthResponse(BaseModel):
     status: str
     database: str
     configuration: str
+    reason: str | None = None
 
 
 class WorkerStatusResponse(BaseModel):
@@ -55,7 +58,7 @@ async def live_health(request: Request) -> HealthResponse:
     return await health(request)
 
 
-@router.get("/health/db", response_model=DatabaseHealthResponse)
+@router.get("/health/db", response_model=DatabaseHealthResponse, response_model_exclude_none=True)
 async def database_health(request: Request, response: Response) -> DatabaseHealthResponse:
     settings = request.app.state.settings
     database_is_healthy, message = await check_database_connection(settings)
@@ -63,13 +66,13 @@ async def database_health(request: Request, response: Response) -> DatabaseHealt
         return DatabaseHealthResponse(status="healthy", database="healthy")
     request.app.state.logger.warning("db_health_failed", extra={"reason": message})
     response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-    return DatabaseHealthResponse(status="unhealthy", database="unhealthy")
+    return DatabaseHealthResponse(status="unhealthy", database="unhealthy", reason=message)
 
 
-@router.get("/health/ready", response_model=ReadyHealthResponse)
+@router.get("/health/ready", response_model=ReadyHealthResponse, response_model_exclude_none=True)
 async def ready_health(request: Request, response: Response) -> ReadyHealthResponse:
     settings = request.app.state.settings
-    database_is_healthy, message = await check_database_connection(settings)
+    database_is_healthy, message = await check_database_connection(settings, verify_schema=True)
     if database_is_healthy:
         return ReadyHealthResponse(
             status="ready",
@@ -80,8 +83,11 @@ async def ready_health(request: Request, response: Response) -> ReadyHealthRespo
     response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     return ReadyHealthResponse(
         status="unready",
-        database="unhealthy",
-        configuration="ready",
+        database="healthy" if message == "schema_incompatible" else "unhealthy",
+        configuration=(
+            "unready" if message in {"not_configured", "invalid_configuration"} else "ready"
+        ),
+        reason=message,
     )
 
 
@@ -99,9 +105,17 @@ async def redis_health(request: Request, response: Response) -> RedisHealthRespo
 @router.get("/health/workers", response_model=WorkerStatusResponse)
 async def workers_health(request: Request, response: Response) -> WorkerStatusResponse:
     settings: Settings = request.app.state.settings
-    database_is_healthy, _ = await check_database_connection(settings)
     redis_status = await resolve_redis_status(settings)
-    if not database_is_healthy or settings.database_url is None:
+    try:
+        factory = get_async_session_factory(settings)
+        if factory is None:
+            raise RuntimeError("Database is not configured")
+        async with asyncio.timeout(8), factory() as session:
+            live_worker_health = await collect_live_worker_health(session)
+    except Exception as error:
+        request.app.state.logger.warning(
+            "worker_health_database_failed", extra={"error_type": type(error).__name__}
+        )
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
         return WorkerStatusResponse(
             status="degraded",
@@ -110,16 +124,6 @@ async def workers_health(request: Request, response: Response) -> WorkerStatusRe
             stale_monitor={"status": "not_configured"},
             redis={"status": redis_status},
         )
-    engine = create_async_engine(
-        build_async_database_url(settings.database_url),
-        pool_pre_ping=True,
-    )
-    try:
-        session_factory = async_sessionmaker(engine, expire_on_commit=False)
-        async with session_factory() as session:
-            live_worker_health = await collect_live_worker_health(session)
-    finally:
-        await engine.dispose()
     worker_status = live_worker_health.status
     response_status = "healthy" if worker_status in {"healthy", "not_running"} else "degraded"
     if response_status == "degraded":

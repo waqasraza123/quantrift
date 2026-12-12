@@ -18,6 +18,24 @@ async function nativeMock(page: Page) {
   let revision: number | null = null;
   const profiles: StudioProfile[] = [],
     drawings: NativeDrawing[] = [];
+  await page.route("**/data-sources?*", async (route) => {
+    const workspaceId = new URL(route.request().url()).searchParams.get(
+      "workspace_id",
+    );
+    await route.fulfill({
+      json: [
+        {
+          id: "native-historical-source",
+          workspace_id: workspaceId,
+          name: "Synthetic historical source",
+          source_type: "json_import",
+          provider: "test_fixture",
+          status: "active",
+          config_json: {},
+        },
+      ],
+    });
+  });
   await page.route("**/indicator-studio/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     const method = route.request().method();
@@ -174,6 +192,9 @@ test("time-price drawings persist across reload and support hide, lock and undo"
   const mock = await nativeMock(page);
   await page.goto("/terminal?nativeObservation=2026-05-10T10:35:00Z");
   await expect.poll(mock.calculations).toBeGreaterThan(0);
+  await expect(
+    page.getByRole("button", { name: "Hide Exponential moving average" }),
+  ).toBeVisible();
   await page
     .getByRole("button", { name: "Horizontal level", exact: true })
     .click();

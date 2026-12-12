@@ -20,6 +20,7 @@ class IntelligenceDatasetExportStatus(StrEnum):
 
 class IntelligenceDatasetExportFormat(StrEnum):
     JSONL = "jsonl"
+    LEGACY = "legacy"
 
 
 class IntelligenceDatasetExport(Base):
@@ -30,11 +31,12 @@ class IntelligenceDatasetExport(Base):
             name="intelligence_dataset_exports_status_allowed",
         ),
         CheckConstraint(
-            "export_format in ('jsonl')",
+            "export_format in ('jsonl', 'legacy')",
             name="intelligence_dataset_exports_format_allowed",
         ),
         CheckConstraint(
-            "requested_limit > 0 and item_count >= 0",
+            "item_count >= 0 and ((export_format = 'legacy' and requested_limit is null) or "
+            "(export_format = 'jsonl' and requested_limit is not null and requested_limit > 0))",
             name="intelligence_dataset_exports_counts_allowed",
         ),
         Index("ix_intelligence_dataset_exports_workspace_status", "workspace_id", "status"),
@@ -61,7 +63,7 @@ class IntelligenceDatasetExport(Base):
         default=dict,
         server_default=text("'{}'::jsonb"),
     )
-    requested_limit: Mapped[int] = mapped_column(Integer, nullable=False)
+    requested_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
     item_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     summary_json: Mapped[dict[str, object]] = mapped_column(
         JSONB,
@@ -80,6 +82,12 @@ class IntelligenceDatasetExportItem(Base):
         CheckConstraint("sequence_number > 0", name="intelligence_dataset_export_items_sequence"),
         Index("ix_intelligence_dataset_export_items_export_id", "export_id"),
         Index("ix_intelligence_dataset_export_items_signal_id", "signal_id"),
+        Index(
+            "uq_intelligence_dataset_export_items_export_sequence",
+            "export_id",
+            "sequence_number",
+            unique=True,
+        ),
     )
 
     id = uuid_primary_key()

@@ -750,7 +750,11 @@ def compact_market_session(market_session: MarketSessionContext | None) -> dict[
     return {
         "sessionLabel": market_session.session_label,
         "timezoneName": market_session.timezone_name,
-        "confidenceScore": decimal_string(Decimal(market_session.confidence_score)),
+        "confidenceScore": (
+            decimal_string(market_session.confidence_score)
+            if market_session.confidence_score is not None
+            else None
+        ),
     }
 
 

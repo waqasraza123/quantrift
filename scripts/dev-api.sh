@@ -11,4 +11,4 @@ if [ ! -f "${API_DIR}/.env" ]; then
 fi
 
 cd "${API_DIR}"
-exec .venv/bin/uvicorn app.main:app --reload
+exec .venv/bin/python -m uvicorn app.main:app --reload

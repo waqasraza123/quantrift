@@ -12,6 +12,7 @@ from app.modules.auth.dependencies import get_current_identity
 from app.modules.auth.settings import auth_is_enforced
 from app.modules.auth.workspace_context import resolve_request_workspace_id
 from app.modules.memberships.models import WorkspaceMembership
+from app.modules.operator_playbooks.models import OperatorPlaybook
 from app.modules.users.models import User
 from app.modules.workspaces.models import Workspace
 
@@ -55,7 +56,10 @@ def scope_workspace_records(state: ORMExecuteState) -> None:
             continue
         column = getattr(model, "workspace_id", None)
         if column is not None:
-            criteria.append(with_loader_criteria(model, column == workspace_id, include_aliases=True))
+            predicate = column == workspace_id
+            if state.is_select and model is OperatorPlaybook:
+                predicate = or_(predicate, column.is_(None))
+            criteria.append(with_loader_criteria(model, predicate, include_aliases=True))
     criteria.append(with_loader_criteria(User, or_(User.workspace_id == workspace_id, User.id.in_(
         select(WorkspaceMembership.user_id).where(
             WorkspaceMembership.workspace_id == workspace_id,

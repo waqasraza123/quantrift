@@ -174,18 +174,20 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.execute(
-        "DELETE FROM job_queue_events WHERE job_id IN (SELECT id FROM job_queue_items WHERE job_type IN ('research.discover','research.digest_delivery'))"
+        "DO $$ BEGIN IF EXISTS (SELECT 1 FROM historical_discovery_observations) OR "
+        "EXISTS (SELECT 1 FROM historical_discovery_runs) OR "
+        "EXISTS (SELECT 1 FROM historical_research_schedules) OR "
+        "EXISTS (SELECT 1 FROM job_queue_items WHERE job_type IN "
+        "('research.discover','research.digest_delivery')) OR "
+        f"EXISTS (SELECT 1 FROM notification_messages WHERE event_type IN ({RESEARCH_EVENTS}) "
+        "OR source_type='historical_research') OR "
+        f"EXISTS (SELECT 1 FROM notification_preferences WHERE event_type IN ({RESEARCH_EVENTS})) "
+        "THEN RAISE EXCEPTION 'Discovery downgrade would discard research data'; END IF; END $$"
     )
     op.execute(
-        "DELETE FROM job_queue_items WHERE job_type IN ('research.discover','research.digest_delivery')"
+        "DELETE FROM job_queue_definitions WHERE job_type IN "
+        "('research.discover','research.digest_delivery')"
     )
-    op.execute(
-        "DELETE FROM job_queue_definitions WHERE job_type IN ('research.discover','research.digest_delivery')"
-    )
-    op.execute(
-        f"DELETE FROM notification_messages WHERE event_type IN ({RESEARCH_EVENTS}) OR source_type='historical_research'"
-    )
-    op.execute(f"DELETE FROM notification_preferences WHERE event_type IN ({RESEARCH_EVENTS})")
     op.drop_table("historical_discovery_observations")
     op.execute("DROP FUNCTION protect_historical_discovery_evidence()")
     op.drop_table("historical_discovery_runs")

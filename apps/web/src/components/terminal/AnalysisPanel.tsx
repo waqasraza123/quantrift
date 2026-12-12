@@ -221,6 +221,22 @@ export function AnalysisPanel({ state }: { state: TerminalWorkspaceState }) {
           )}
           {!state.nativeActive && bottomTab === "Evidence" && (
             <div className="qt-evidence-list">
+              {classification && state.evidence.isPending && (
+                <p role="status">Loading historical chart evidence…</p>
+              )}
+              {classification && state.evidence.isError && (
+                <p role="status">Historical chart evidence is temporarily unavailable.</p>
+              )}
+              {state.evidence.data?.artifacts.setup === "empty" && (
+                <p>No setup context has been saved for this analysis.</p>
+              )}
+              {state.evidence.data?.artifacts.advanced === "empty" && (
+                <p>No advanced feature snapshot has been saved for this analysis.</p>
+              )}
+              {(state.evidence.data?.artifacts.setup === "unavailable" ||
+                state.evidence.data?.artifacts.advanced === "unavailable") && (
+                <p role="status">Some historical evidence could not be loaded.</p>
+              )}
               {selectedDrawing &&
                 drawings.some((item) => item.id === selectedDrawing) && (
                   <div className="qt-notice">

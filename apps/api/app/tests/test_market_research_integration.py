@@ -11,10 +11,13 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import AppEnvironment, Settings
+from app.core.errors import AppError
 from app.dependencies import database_session
 from app.main import create_app
 from app.modules.analysis.models import AnalysisAuditLog, AnalysisRun
-from app.core.errors import AppError
+from app.modules.auth.dependencies import get_current_identity
+from app.modules.auth.identity import IdentityContext
+from app.modules.auth.schemas import IdentitySource
 from app.modules.candles.models import Candle
 from app.modules.data_sources.models import DataSource
 from app.modules.market_research.models import MarketResearchOutcome, MarketResearchSnapshot
@@ -75,7 +78,7 @@ async def test_snapshot_identity_replay_and_immutable_storage(
 ) -> None:
     service, payload = research_context
     first = await service.create(payload)
-    before = first.snapshot.model_dump_json()
+    before = first.snapshot.model_dump(mode="json")
 
     def forbidden_calculation(*args: object, **kwargs: object) -> object:
         raise AssertionError("Duplicate research recomputed indicators")
@@ -85,7 +88,7 @@ async def test_snapshot_identity_replay_and_immutable_storage(
     )
     repeated = await service.create(payload)
     assert first.id == repeated.id
-    assert before == repeated.snapshot.model_dump_json()
+    assert before == repeated.snapshot.model_dump(mode="json")
     assert await db_session.scalar(select(func.count()).select_from(MarketResearchSnapshot)) == 1
     with pytest.raises(DBAPIError):
         async with db_session.begin_nested():
@@ -136,7 +139,7 @@ async def test_changed_inputs_require_explicit_revision(
 async def test_research_workspace_and_source_isolation(
     db_session: AsyncSession,
     research_context: tuple[MarketResearchService, ResearchSnapshotCreate],
-    api_client: AsyncClient,
+    research_client: AsyncClient,
 ) -> None:
     service, payload = research_context
     record = await service.create(payload)
@@ -157,7 +160,7 @@ async def test_research_workspace_and_source_isolation(
         await service.create(payload.model_copy(update={"source_id": foreign_source.id}))
     assert caught.value.code == "research_source_not_found"
     assert await service.repository.get(foreign_workspace.id, record.id) is None
-    response = await api_client.get(
+    response = await research_client.get(
         f"/market-research/snapshots/{record.id}",
         params={"workspace_id": str(foreign_workspace.id)},
     )
@@ -170,7 +173,7 @@ async def test_separate_outcomes_are_bounded_and_cannot_rewrite_research(
 ) -> None:
     service, payload = research_context
     record = await service.create(payload)
-    original = record.snapshot.model_dump_json()
+    original = record.snapshot.model_dump(mode="json")
     rows = []
     for index in range(13):
         stamp = OBSERVATION + timedelta(minutes=index * 5)
@@ -208,7 +211,7 @@ async def test_separate_outcomes_are_bounded_and_cannot_rewrite_research(
     assert await db_session.scalar(select(func.count()).select_from(MarketResearchOutcome)) == 1
     stored = await service.repository.get(payload.workspace_id, record.id)
     assert stored is not None
-    assert service.read(stored).snapshot.model_dump_json() == original
+    assert service.read(stored).snapshot.model_dump(mode="json") == original
     with pytest.raises(AppError) as caught:
         await outcome_service.evaluate(
             payload.workspace_id,
@@ -251,7 +254,7 @@ async def test_disabled_research_does_not_mutate_existing_analysis(
 
 
 @pytest.fixture
-async def research_client(db_session: AsyncSession) -> AsyncIterator[AsyncClient]:
+async def research_client(db_session: AsyncSession, workspace: Workspace) -> AsyncIterator[AsyncClient]:
     app = create_app(
         Settings(
             _env_file=None,
@@ -265,7 +268,11 @@ async def research_client(db_session: AsyncSession) -> AsyncIterator[AsyncClient
     async def session_override() -> AsyncIterator[AsyncSession]:
         yield db_session
 
+    async def test_identity() -> IdentityContext:
+        return IdentityContext(source=IdentitySource.DEV, workspace=workspace, membership_role="owner")
+
     app.dependency_overrides[database_session] = session_override
+    app.dependency_overrides[get_current_identity] = test_identity
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield client
     app.dependency_overrides.clear()

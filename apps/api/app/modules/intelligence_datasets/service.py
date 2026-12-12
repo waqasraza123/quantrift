@@ -88,7 +88,16 @@ class IntelligenceDatasetService:
         return await self.repository.list_items(export_id, limit, offset)
 
     async def export_jsonl(self, export_id: UUID) -> str:
-        items = await self.list_items(export_id, self.settings.intelligence_dataset_max_limit, 0)
+        export = await self.get_export(export_id)
+        if export.export_format != IntelligenceDatasetExportFormat.JSONL:
+            raise AppError(
+                409,
+                "legacy_export_unavailable",
+                "Legacy exports lack a verified JSONL redaction contract",
+            )
+        items = await self.repository.list_items(
+            export_id, self.settings.intelligence_dataset_max_limit, 0
+        )
         return "\n".join(json.dumps(item.item_json, sort_keys=True, default=str) for item in items)
 
 

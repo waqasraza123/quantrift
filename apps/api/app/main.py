@@ -133,16 +133,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         "app_startup",
         extra={"app_env": settings.app_env.value, "service": settings.service_name},
     )
-    if settings.billing_enabled:
-        from app.db.session import get_async_session_factory
-        from app.modules.billing.state import activate_billing
-
-        factory = get_async_session_factory()
-        if factory is None:
-            raise RuntimeError("DATABASE_URL is required when billing is enabled")
-        async with factory() as session:
-            await activate_billing(session)
-            await session.commit()
     yield
     app.state.logger.info(
         "app_shutdown",

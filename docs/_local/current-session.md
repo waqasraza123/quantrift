@@ -1,5 +1,41 @@
 # Current Session
 
+## 2026-12-11 — Binance Futures local preview
+
+- Batched Futures symbol setup, enlarged bounded evidence batches, and limited new candle archives to published candidates. Kept provider pacing, raised concurrent evaluations to eight, and added workspace-scoped saved-scan links. Empty Redis settings now select the in-memory limiter.
+- Live public Binance scan returned HTTP 200 in 21.6 s across 60 contracts and both horizons on disposable local PostgreSQL. Saved run and a 160-candle window returned HTTP 200. A Chromium-initiated live scan also returned HTTP 200 and rendered both horizons in 26.3 s; latest run 329b4444-ef84-4a3b-8a68-a81dd4b2e18f. Futures tests: 17 passed. Preview uses localhost web 3017/API 8017 and a disposable DB. Production data, settings, and deployment were not changed.
+
+## 2026-12-10 — Full catalog audit and historical runtime stabilization
+
+- Neon public catalog exactly matched a local replay to `202612081200_futures_scanner`. Inventory: `docs/schema-catalog-drift.json` (columns/types/nullability/defaults, keys, CHECK values, indexes, validation, native enums). Five pending revisions lead to `202612101300_legacy_contracts`, with no missing mapped tables or columns after disposable replay. Legacy unknown confidence is NULL. Export/playbook migrations retain old evidence and scope.
+- Reviewed all five pending migrations. Disposable PostgreSQL upgrade preserved synthetic legacy values, and an empty upgrade/downgrade cycle passed. Starter checkpoints now own their artifact transactions. Synthetic 22-step initialization and failed inner-commit rollback passed. Fixed historical signal-priority risk metadata and integer candle replay handling.
+- Explicit Neon test DSN, TLS, direct endpoint authorization, production-host denial and read-only database marker are documented in `docs/deployment.md`. Isolated Neon branch DSN unavailable. Live probes only: liveness 200, database 200, readiness 503; later warm Neon acquisition 0.73–0.96 s and SQL round trips 0.240–0.248 s. Local API benchmark and exact verification commands in deployment runbook.
+- 134 targeted Python tests passed on disposable PostgreSQL. Web typecheck and targeted lint passed. Mocked starter and two Studio scenarios passed. Studio drawing persistence remains failing in Chromium. Full Paper Lab browser suite was not completed. No live migration/data writes, checkout env changes, commits, pushes or deployment. Futures remains disabled locally.
+
+## 2026-12-10 — Runtime and Neon reliability investigation
+
+- Queried Neon catalogs and timed read-only SQL. Head is `202612081200_futures_scanner`. Confirmed market-session and data-quality migrations predate ORM contracts. Added two forward reconciliations after pending Studio/discovery. Offline upgrade/downgrade generation passed. Full drift inventory and timings: `docs/deployment.md`.
+- Shared pool now serves health and observability, with bounded checkout/connect and quiet typed errors. Removed billing writes from lifespan. Auth uses joined reads, a five-minute heartbeat, request-scoped identity reuse, and server-render deduplication. Starter polling honors leases and expected steps, pauses on failure, and creates advanced evidence before setup context. Futures defaults off and local effective setting is false.
+- Live read-only diagnostics returned liveness 200, DB 200 and readiness 503 with schema_incompatible. Targeted pytest 57 passed, 5 DB integration cases skipped. Chromium mocked starter test, web typecheck, targeted ESLint/Ruff/mypy and diff check passed.
+- No isolated development branch DSN available. No migrations, production writes, env edits, commits, pushes or deployments. Next: validate legacy backfills and synthetic artifacts on an isolated branch, reconcile dataset/playbook drift separately, and collect per-stage timings under realistic concurrency.
+
+## 2026-12-10 — Relocated virtualenv recovery and npm review
+
+- API startup detects moved/broken virtualenvs, archives them, prefers Python 3.12 for creation, and invokes Uvicorn through Python. The pyproject stamp skips repeat installs. Local API health returned 200 with billing disabled and a loopback-only DB configuration. Detection fixtures and stamp reuse passed. Fresh rebuild archived the fixture and created a new venv, but PyPI access interrupted installation.
+- Initial npm audit returned 14 findings. An isolated lock refresh with Next and @next/env 15.5.29, Next PostCSS override 8.5.34, and brace-expansion@1 override 1.1.22 audited clean with lifecycle scripts disabled. Sharp, unrs-resolver and fsevents loaded from the existing install. Proposed frontend dependency changes still need Node 22 verification. No env edits, DB changes, commits or pushes.
+
+## 2026-12-10 — Local development with hosted Neon
+
+- Existing ignored API env already uses Neon and session auth. Created ignored web env with local API proxy and session auth. Read-only database connectivity check passed over network. No migrations or login performed. Start with scripts/dev-api.sh and scripts/dev-web.sh.
+
+## 2026-12-10 — API startup import fix
+
+- Deferred annotations in market research and backtest research repositories, where class methods named list shadow the built-in during import. Local FastAPI app import and git diff --check passed. Pushed as 815caf8 to origin/main. Neon configuration was preserved. Vercel rollout and live login remain unverified.
+
+## 2026-12-10 — Live token shortlist capability review
+
+- Reviewed Futures shortlist and Spot monitoring runbooks. Verified the public Scanner route redirects to login. Authenticated Futures availability and live scan output remain unverified. No application changes.
+
 ## 2026-12-09 — Scheduled historical discovery and notification center
 
 - Added `research_scanner` modules and `/terminal/research-scanner`: private daily/manual schedules,

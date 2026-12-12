@@ -32,13 +32,9 @@ class OperatorPlaybookService:
     async def seed_playbooks(self) -> list[OperatorPlaybook]:
         if not self.settings.operator_playbook_seed_enabled:
             return await self.repository.list_playbooks()
-        seeded: list[OperatorPlaybook] = []
-        for definition in default_playbooks(self.settings.operator_playbook_version):
-            existing = await self.repository.get_by_key_version(definition.key, definition.version)
-            if existing is not None:
-                seeded.append(existing)
-                continue
-            seeded.append(await self.repository.create_playbook(definition))
+        seeded = await self.repository.seed_defaults(
+            default_playbooks(self.settings.operator_playbook_version)
+        )
         await self.session.commit()
         return seeded
 

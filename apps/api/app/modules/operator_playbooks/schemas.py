@@ -36,7 +36,7 @@ class OperatorPlaybookEvaluationRead(ApiReadSchema):
     workspace_id: UUID
     playbook_id: UUID | None
     status: OperatorPlaybookEvaluationStatus
-    recommendation_type: OperatorPlaybookRecommendationType
+    recommendation_type: OperatorPlaybookRecommendationType | None
     subject_type: str
     subject_id: UUID | None
     rationale: str

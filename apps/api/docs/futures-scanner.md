@@ -87,6 +87,9 @@ original fingerprint and count; missing or changed inputs return 409. Full candl
 in scan JSON. The UI can reopen recent saved scans and download result/manifest JSON. Historical scans
 remain explicitly expired when their live validity window ends. Run updates are blocked in PostgreSQL;
 canonical data retention can make old input evidence unavailable and must not be presented as replayable.
+New scans archive only the candle windows used by displayed candidates. Evaluated counts and
+exclusions still cover the selected universe. The Scanner page accepts
+`?workspaceId=<workspace-id>&futuresRunId=<scan-id>#binance-futures` to reopen an archived scan.
 
 Migration `202612081200_futures_scanner` follows `202612072000_paper_lab`. It must be applied before
 using scans or saved history. It adds one table, an index and an update-protection trigger; no queue
@@ -108,7 +111,7 @@ Responses use `Cache-Control: no-store`. JSON numeric evidence is serialized as 
 Read routes perform no market calls. Scans have one admission per workspace per minute and two
 globally per minute, enforced independently of the optional general HTTP rate limiter. Configure
 `REDIS_URL` for shared admission across API workers; the memory fallback only coordinates one process.
-Provider pacing is at least 100 ms between request starts per scan, with four evaluation workers.
+Provider pacing is at least 100 ms between request starts per scan, with up to eight evaluation workers.
 Response size, connection count and HTTP timeouts are bounded. 418/429 and regional 403/451 abort
 the scan without retries; provider cooldown, including Retry-After, is process-local. Other regional
 or network failures return explicit errors or per-timeframe exclusions, never Spot results.
@@ -124,7 +127,7 @@ Default settings in `.env.example`:
 
 | Setting | Default |
 | --- | --- |
-| `FUTURES_SCANNER_ENABLED` | `true` (explicit scans only) |
+| `FUTURES_SCANNER_ENABLED` | `false` |
 | `BINANCE_FUTURES_REST_BASE_URL` | `https://fapi.binance.com` |
 | `FUTURES_SCANNER_POLICY_JSON` | `{}` |
 | `FUTURES_SCANNER_REQUEST_TIMEOUT_SECONDS` | `8` |

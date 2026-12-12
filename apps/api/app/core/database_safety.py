@@ -4,10 +4,52 @@ from urllib.parse import parse_qsl, unquote, urlsplit
 PRODUCTION_ENV_VALUES = {"prod", "production"}
 LOCAL_TEST_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", "postgres"})
 TEST_DATABASE_NAME = re.compile(r"(?:^|[_-])test(?:[_-]|$)", re.IGNORECASE)
+NEON_ENDPOINT = re.compile(r"ep-[a-z0-9-]+(?:\.[a-z0-9-]+)+\.neon\.tech", re.ASCII)
 
 
 class UnsafeDatabaseTargetError(RuntimeError):
     pass
+
+
+def neon_endpoint(hostname: str | None) -> str:
+    first, separator, suffix = (hostname or "").lower().partition(".")
+    return first.removesuffix("-pooler") + separator + suffix
+
+
+def validate_neon_test_target(
+    url: str,
+    *,
+    approved_endpoint: str,
+    protected_endpoints: set[str],
+    app_env: str | None,
+    env: str | None,
+) -> str:
+    try:
+        target = urlsplit(url)
+        endpoint = neon_endpoint(target.hostname)
+        approved = neon_endpoint(approved_endpoint)
+        protected = {neon_endpoint(host) for host in protected_endpoints if host}
+        valid = (
+            app_env == "test"
+            and not environment_is_production_like(app_env, env)
+            and target.scheme in {"postgres", "postgresql", "postgresql+asyncpg"}
+            and bool(NEON_ENDPOINT.fullmatch(endpoint))
+            and target.hostname == endpoint
+            and endpoint == approved
+            and any(NEON_ENDPOINT.fullmatch(host) for host in protected)
+            and endpoint not in protected
+            and target.port in {None, 5432}
+            and unquote(target.username or "") == "quantrift_test_owner"
+            and bool(target.password)
+            and unquote(target.path) == "/quantrift_test"
+            and not target.fragment
+            and parse_qsl(target.query, keep_blank_values=True) == [("ssl", "verify-full")]
+        )
+    except ValueError:
+        valid = False
+    if not valid:
+        raise UnsafeDatabaseTargetError("Refusing unapproved Neon integration database")
+    return endpoint
 
 
 def environment_is_production_like(app_env: str | None, env: str | None) -> bool:

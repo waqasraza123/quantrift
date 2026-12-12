@@ -2,7 +2,7 @@ import { StarterContentGate } from "@/components/onboarding/StarterContentGate";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { getPublicEnv } from "@/config/env";
-import { getCurrentIdentity } from "@/lib/api/auth";
+import { getServerIdentity } from "@/lib/api/server-auth";
 import { PageContainer } from "./PageContainer";
 import { MobileNav } from "./MobileNav";
 import { Sidebar } from "./Sidebar";
@@ -18,9 +18,18 @@ type AppShellProps = {
 export async function AppShell({ appName, children, workspaceName, workspaceId }: AppShellProps) {
   const env = getPublicEnv();
   if (env.authMode === "session") {
-    const identity = await getCurrentIdentity();
-    if (!identity.ok || !identity.data.authenticated) {
+    const identity = await getServerIdentity();
+    if ((!identity.ok && identity.error.status === 401) ||
+        (identity.ok && !identity.data.authenticated)) {
       redirect("/login");
+    }
+    if (!identity.ok) {
+      return (
+        <main className="mx-auto max-w-xl p-8" role="alert">
+          <h1>Workspace temporarily unavailable</h1>
+          <p>Your session could not be checked. Reload this page to try again.</p>
+        </main>
+      );
     }
   }
 

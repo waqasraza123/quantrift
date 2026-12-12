@@ -19,6 +19,27 @@ type StarterState = {
 };
 
 const completed = new Map<string, StarterState>();
+const paused = new Map<
+  string,
+  { message: string; state: StarterState | null }
+>();
+const preparationBudgetMs = 120_000;
+
+function waitForProgress(signal: AbortSignal) {
+  return new Promise<void>((resolve) => {
+    if (signal.aborted) {
+      resolve();
+      return;
+    }
+    const finish = () => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", finish);
+      resolve();
+    };
+    const timer = setTimeout(finish, 2000);
+    signal.addEventListener("abort", finish, { once: true });
+  });
+}
 
 export function StarterContentGate({
   workspaceId,
@@ -37,18 +58,38 @@ export function StarterContentGate({
   const [working, setWorking] = useState(false);
 
   useEffect(() => {
+    setWorking(false);
     if (!workspaceId) {
+      setState(null);
+      setError("");
       setLoading(false);
       return;
     }
     const cached = completed.get(workspaceId);
     if (cached) {
       setState(cached);
+      setError("");
+      setLoading(false);
+      return;
+    }
+    const previousError = paused.get(workspaceId);
+    if (previousError) {
+      setState(previousError.state);
+      setError(previousError.message);
       setLoading(false);
       return;
     }
     const controller = new AbortController();
     const path = `/workspaces/${workspaceId}/starter-content`;
+    const deadline = Date.now() + preparationBudgetMs;
+    let latest: StarterState | null = null;
+    const stop = (message: string) => {
+      if (message) paused.set(workspaceId, { message, state: latest });
+      setError(message);
+      setWorking(false);
+      setLoading(false);
+    };
+    setState(null);
     setLoading(true);
     setError("");
     void (async () => {
@@ -57,8 +98,7 @@ export function StarterContentGate({
       });
       if (controller.signal.aborted) return;
       if (!initial.ok) {
-        setLoading(false);
-        setError(
+        stop(
           initial.error.status === 404
             ? ""
             : "Sample research is unavailable. Your existing workspace is still accessible.",
@@ -66,6 +106,7 @@ export function StarterContentGate({
         return;
       }
       let current = initial.data;
+      latest = current;
       setState(current);
       if (current.status !== "pending" || !current.can_initialize) {
         if (current.status !== "pending") completed.set(workspaceId, current);
@@ -73,26 +114,32 @@ export function StarterContentGate({
         return;
       }
       setWorking(true);
-      for (
-        let attempt = 0;
-        attempt < 90 && !controller.signal.aborted;
-        attempt++
-      ) {
-        const result = await apiPost<StarterState>(
-          path,
-          { action: "prepare" },
-          { timeoutMs: 60000, signal: controller.signal },
-        );
+      while (Date.now() < deadline && !controller.signal.aborted) {
+        const previousStep = current.step;
+        const wasBusy = current.busy;
+        if (wasBusy) await waitForProgress(controller.signal);
+        if (controller.signal.aborted || Date.now() >= deadline) break;
+        const result = wasBusy
+          ? await apiGet<StarterState>(path, { signal: controller.signal })
+          : await apiPost<StarterState>(
+              path,
+              { action: "prepare", expected_step: previousStep },
+              {
+                timeoutMs: Math.min(60_000, deadline - Date.now()),
+                signal: controller.signal,
+              },
+            );
         if (controller.signal.aborted) return;
         if (!result.ok) {
-          setError(
-            "Sample setup paused. Retry to resume, or continue with your workspace.",
+          stop(
+            result.error.code === "database_schema_incompatible"
+              ? "Sample setup needs a database schema update. You can continue with your workspace."
+              : "Sample setup paused. Retry to resume, or continue with your workspace.",
           );
-          setWorking(false);
-          setLoading(false);
           return;
         }
         current = result.data;
+        latest = current;
         setState(current);
         if (current.status !== "pending") {
           completed.set(workspaceId, current);
@@ -119,23 +166,15 @@ export function StarterContentGate({
           setLoading(false);
           return;
         }
-        if (current.busy)
-          await new Promise<void>((resolve) => {
-            const finish = () => {
-              clearTimeout(timer);
-              controller.signal.removeEventListener("abort", finish);
-              resolve();
-            };
-            const timer = setTimeout(finish, 1500);
-            controller.signal.addEventListener("abort", finish, { once: true });
-          });
+        if (
+          !current.can_initialize ||
+          (!wasBusy && !current.busy && current.step <= previousStep)
+        ) {
+          break;
+        }
       }
       if (!controller.signal.aborted) {
-        setError(
-          "Sample setup is taking longer than expected. Retry to resume.",
-        );
-        setWorking(false);
-        setLoading(false);
+        stop("Sample setup is taking longer than expected. Retry to resume.");
       }
     })();
     return () => controller.abort();
@@ -149,6 +188,7 @@ export function StarterContentGate({
       { action: "disable" },
     );
     if (result.ok) {
+      paused.delete(workspaceId);
       completed.set(workspaceId, result.data);
       window.location.reload();
     } else {
@@ -157,7 +197,7 @@ export function StarterContentGate({
     }
   }
 
-  if ((loading || working) && workspaceId)
+  if ((loading || working) && workspaceId && !terminal)
     return (
       <section
         className={`${styles.preparing} ${terminal ? styles.fullscreen : ""}`}
@@ -205,6 +245,18 @@ export function StarterContentGate({
 
   return (
     <div className={terminal ? styles.terminalFrame : styles.frame}>
+      {terminal && (loading || working) && workspaceId && (
+        <aside className={styles.banner} role="status">
+          {working
+            ? `Preparing sample research · ${state?.step ?? 0} of ${state?.total_steps ?? 22}`
+            : "Checking sample research…"}
+          {state?.can_initialize && (
+            <button onClick={() => void disable()} disabled={continuing}>
+              Continue without samples
+            </button>
+          )}
+        </aside>
+      )}
       {state?.sample_data && (
         <aside className={styles.banner} aria-label="Sample research notice">
           <div>
@@ -222,7 +274,12 @@ export function StarterContentGate({
       {error && (
         <aside className={styles.error} role="status">
           <span>{error}</span>
-          <button onClick={() => setRetry((value) => value + 1)}>
+          <button
+            onClick={() => {
+              if (workspaceId) paused.delete(workspaceId);
+              setRetry((value) => value + 1);
+            }}
+          >
             Retry sample setup
           </button>
           {state?.can_initialize && (
@@ -232,7 +289,9 @@ export function StarterContentGate({
           )}
         </aside>
       )}
-      <div className={styles.content}>{children}</div>
+      <div key="workspace-content" className={styles.content}>
+        {children}
+      </div>
     </div>
   );
 }

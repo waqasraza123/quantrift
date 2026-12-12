@@ -49,7 +49,7 @@ class IntelligenceDatasetExportRead(ApiReadSchema):
     schema_version: str
     filters_json: dict[str, Any]
     redaction_policy_json: dict[str, Any]
-    requested_limit: int
+    requested_limit: int | None
     item_count: int
     summary_json: dict[str, Any]
     error_message: str | None
