@@ -189,6 +189,10 @@ source. Managed monitoring uses the coordinator's recovery path instead.
 
 By default, monitored streams heartbeat on partial messages without storing every partial event.
 Set `persistPartialCandles=true` to retain provisional candles through the existing write path.
+The terminal prefers an active WebSocket source subscribed to the selected symbol and timeframe
+over sample data when no source is explicitly selected. It refreshes the live chart every three
+seconds and displays the forming candle when the worker persists it. Chart indicators continue to
+use finalized candles. The Futures scanner and the Spot chart feed have independent configurations.
 Candle writes also verify the current unexpired subscription lease inside the write transaction.
 Final candles cannot be overwritten by partial data; identical finals are idempotent. Conflicts
 preserve the stored final, record diagnostics, and block monitoring analysis while they affect the

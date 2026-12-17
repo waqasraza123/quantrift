@@ -36,9 +36,34 @@ export function LandingPage() {
         </div>
       </header>
 
-      <section className="marketing-hero marketing-container" id="main-content">
+      <section className="marketing-video-hero" id="main-content" aria-labelledby="daily-video-title">
+        <div className="marketing-container">
+          <div className="marketing-video-heading">
+            <div>
+              <p className="marketing-eyebrow">Daily must-watch</p>
+              <h1 id="daily-video-title">Watch this before you trade.</h1>
+            </div>
+            <p className="marketing-video-meta">Trend trading <span aria-hidden="true">·</span> <time dateTime="PT44S">44 sec</time></p>
+          </div>
+          <video
+            className="marketing-video-player"
+            aria-label="Trend trading video"
+            controls
+            playsInline
+            preload="none"
+            poster="/media/trend-trading.jpg"
+            width={1920}
+            height={1080}
+          >
+            <source src="/media/trend-trading.mp4" type="video/mp4" />
+            <a href="/media/trend-trading.mp4">Open the trend trading video</a>
+          </video>
+        </div>
+      </section>
+
+      <section className="marketing-hero marketing-container">
         <div className="marketing-hero-copy">
-          <h1>Your chart.<br /><span>Your next trade.</span></h1>
+          <h2>Your chart.<br /><span>Your next trade.</span></h2>
           <p className="marketing-intro">Give us a screenshot or a chart URL. We’ll analyze the chart and help you find your next trade.</p>
           <ul className="marketing-hero-benefits"><li><ProductIcon name="check" />Entry zone, stop loss & targets</li><li><ProductIcon name="check" />Clear reasons to take a setup or wait</li><li><ProductIcon name="check" />No signup or broker connection</li></ul>
           <div className="marketing-hero-actions"><a href="#chart-analysis" className="marketing-button">Analyze my chart<ProductIcon name="arrow" className="h-4 w-4" /></a><Link href="/register" className="marketing-text-link">Create your account<ProductIcon name="arrow" className="h-4 w-4" /></Link></div>

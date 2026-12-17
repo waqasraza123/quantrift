@@ -15,6 +15,7 @@ import { apiGet } from "@/lib/api/client";
 import { researchDrawings } from "@/lib/market-research/chart";
 import type { ResearchSnapshot } from "@/lib/market-research/types";
 import { listDataSources } from "@/lib/api/dataSources";
+import { listLiveSubscriptions } from "@/lib/api/liveFeeds";
 import { listWatchlists, listWatchlistItems } from "@/lib/api/watchlists";
 import { getSignal, getAnalysisRunSignal } from "@/lib/api/signals";
 import type { AnalysisRun, SymbolRead, Workspace } from "@/lib/api/types";
@@ -205,16 +206,39 @@ export function useTerminalWorkspace({
     queryFn: async () => unwrap(await listDataSources(workspace!.id)),
   });
   const sources = useMemo(() => sourceQuery.data || [], [sourceQuery.data]);
+  const liveSubscriptions = useQuery({
+    queryKey: ["terminal-live-subscriptions", workspace?.id, selectedSymbol?.id],
+    enabled: !!workspace && !!selectedSymbol &&
+      sources.some((item) => item.status === "active" && item.source_type === "websocket_live"),
+    queryFn: async () => unwrap(await listLiveSubscriptions({
+      workspaceId: workspace!.id,
+      symbolId: selectedSymbol!.id,
+    })),
+    refetchInterval: 15000,
+  });
+  const liveSource = sources.find((item) =>
+    item.status === "active" &&
+    item.source_type === "websocket_live" &&
+    liveSubscriptions.data?.some((subscription) =>
+      subscription.status === "active" && subscription.timeframe === timeframe &&
+      subscription.source_id === item.id
+    )
+  );
   const source =
     nativeObservation && params.get("sourceId")
       ? sources.find((item) => item.id === params.get("sourceId"))
       : sources.find((item) => item.id === params.get("sourceId")) ||
-        sources.find((item) => item.id === preferredSourceId) ||
+        sources.find((item) => item.id === preferredSourceId && item.provider !== "quantrift_sample") ||
+        liveSource ||
         sources.find(
           (item) =>
-            item.provider === "quantrift_sample" && item.status === "active",
+            item.provider !== "quantrift_sample" &&
+            item.source_type !== "websocket_live" && item.status === "active",
         ) ||
+        sources.find((item) => item.provider === "quantrift_sample" && item.status === "active") ||
         sources[0];
+  const liveChart = !nativeObservation && !params.get("endTime") &&
+    source?.source_type === "websocket_live" && source.status === "active";
   useEffect(() => {
     const explicit = params.get("sourceId");
     if (explicit && source?.id === explicit) {
@@ -483,7 +507,7 @@ export function useTerminalWorkspace({
     bottomTab !== "Paper Lab"
   );
   const recent = useQuery({
-    queryKey: ["terminal-recent", context, params.get("endTime")],
+    queryKey: ["terminal-recent", context, params.get("endTime"), liveChart],
     enabled,
     queryFn: ({ signal }) =>
       candlePage(
@@ -493,11 +517,12 @@ export function useTerminalWorkspace({
           ? new Date(Date.parse(params.get("endTime")!) + 1).toISOString()
           : undefined,
         signal,
+        liveChart,
       ),
     refetchInterval:
       params.get("endTime") || source?.provider === "quantrift_sample"
         ? false
-        : 15000,
+        : liveChart ? 3000 : 15000,
     refetchIntervalInBackground: false,
   });
   const anchor = useRef<{ key: string; timestamp: string | undefined }>({
@@ -906,6 +931,7 @@ export function useTerminalWorkspace({
     sourceQuery,
     sources,
     source,
+    liveChart,
     context,
     enabled,
     recent,

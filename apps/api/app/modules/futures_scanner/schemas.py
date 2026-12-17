@@ -61,7 +61,7 @@ class ScanRequest(BaseModel):
 
     question: str | None = Field(default=None, min_length=1, max_length=600)
     horizon: Horizon = Horizon.BOTH
-    limit_per_side: int = Field(default=10, ge=1, le=25)
+    limit_per_side: int = Field(default=5, ge=1, le=25)
     universe_limit: int = Field(default=100, ge=20, le=100)
     min_quote_volume_usdt: Decimal = Field(default=Decimal("10000000"), ge=0, le=10**15)
     max_spread_bps: Decimal = Field(default=Decimal("10"), ge=Decimal("0.01"), le=100)

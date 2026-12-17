@@ -1,5 +1,32 @@
 # Current Session
 
+## 2026-12-17 — Daily trend trading video
+
+- Added a full-width video hero above the chart setup on `/`. The 44-second clip plays on demand with native controls and a poster frame.
+- Assets live in `apps/web/public/media/`. The MP4 retains the source streams with fast-start metadata.
+- Targeted frontend ESLint, full media decode and `git diff --check` passed. Browser playback, tests and builds were not run.
+
+## 2026-12-12 — Automatic sample setup retired
+
+- Removed the workspace initialization gate and retired the starter-content API routes. Terminal and Scanner load directly. Existing sample rows, the applied migration and historical test fixtures are retained.
+- Typecheck, targeted ESLint, API route inventory, and mocked Chromium regression passed.
+- No database changes, commit, push or deployment.
+
+## 2026-12-12 — One-click Binance Futures shortlist
+
+- Scanner defaults to one intraday ranking with up to five longs and five shorts. Advanced settings keep horizon, shortlist size, filters and the optional question editable. Previous results remain visible during a refresh.
+- Enabled the research scanner in the ignored local API environment. No live orders, hosted scan, migration, commit or deployment.
+- Verification: 16 Futures unit tests, 3 mocked Scanner Playwright tests, frontend typecheck, targeted ESLint and diff check passed. The previous public Binance run used a disposable local database. Start with `bash scripts/dev-api.sh` and `cd apps/web && npm run dev`, then open `/scanner#binance-futures`.
+
+## StealthTrails Spot monitoring setup
+
+- The authorized BTCUSDT 1h configuration was saved in Neon with forming candles enabled. Binance Spot REST and WebSocket were reachable, but the universe refresh exceeded the REST response size cap before creating any subscription. All-coin monitoring discussion followed.
+
+## Live terminal chart selection
+
+- A scoped read-only Neon check found StealthTrails has one active synthetic source and zero live subscriptions. No hosted data or configuration was changed.
+- Terminal now prefers a connected live source for the selected symbol/timeframe, polls live candles every 3 seconds, draws forming candles, and keeps indicators on finalized candles. Starter setup no longer pins the synthetic source. Chromium verified live source selection and an updating forming candle using mocked data. Typecheck and targeted lint passed with existing hook warnings. Live worker configuration is documented in apps/api/docs/live-runtime.md.
+
 ## 2026-12-11 — Binance Futures local preview
 
 - Batched Futures symbol setup, enlarged bounded evidence batches, and limited new candle archives to published candidates. Kept provider pacing, raised concurrent evaluations to eight, and added workspace-scoped saved-scan links. Empty Redis settings now select the in-memory limiter.

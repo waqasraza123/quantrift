@@ -1,4 +1,7 @@
-# Default starter research
+# Legacy starter research
+
+Automatic starter research and its workspace API were retired on 2026-12-12.
+The following describes the previous behavior. Existing synthetic records remain in the database.
 
 New and existing empty research workspaces automatically receive editable starter content on their
 first product visit. Existing candle data is detected before preparation; populated workspaces

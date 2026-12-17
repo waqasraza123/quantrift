@@ -25,9 +25,44 @@
 .marketing-button { display: inline-flex; min-height: 52px; justify-content: center; align-items: center; gap: 20px; padding: 14px 22px; border: 1px solid var(--brand-accent); border-radius: 8px; background: var(--brand-accent); color: var(--brand-on-accent) !important; font-size: 13px; font-weight: 600; transition: background .2s, box-shadow .2s; }
 .marketing-button:hover { background: var(--brand-accent-hover); box-shadow: 0 5px 16px var(--brand-ring); }
 .marketing-button-small { min-height: 40px; padding: 10px 16px; gap: 14px; font-size: 12px; }
+.marketing-video-hero {
+  padding-block: clamp(28px, 4vw, 56px) clamp(30px, 5vw, 68px);
+  background: radial-gradient(ellipse at 50% 100%, #182b50, #080e1d 75%);
+  color: #f8fafc;
+  color-scheme: dark;
+}
+
+.marketing-video-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: clamp(18px, 3vw, 30px);
+}
+
+.marketing-video-heading .marketing-eyebrow { margin: 0 0 10px; color: #a9c6ff; }
+.marketing-video-heading h1 { margin: 0; font-size: clamp(32px, 5vw, 64px); font-weight: 750; line-height: 1.05; letter-spacing: -.055em; }
+.marketing-video-meta { margin: 0; color: #bdcbe1; font-size: 14px; }
+
+.marketing-video-player {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 74svh;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  border: 1px solid #354462;
+  border-radius: clamp(10px, 2vw, 20px);
+  background: #050914;
+  box-shadow: 0 20px 56px #0006;
+}
+
+.marketing-video-player:focus-visible { outline: 3px solid #a9c6ff; outline-offset: 4px; }
+
 .marketing-hero { display: grid; grid-template-columns: .88fr 1.22fr; align-items: center; gap: 52px; min-height: 730px; padding-block: 86px 88px; }
-.marketing-hero h1 { margin: 0; font-size: clamp(40px, 4.5vw, 64px); line-height: 1.08; font-weight: 750; letter-spacing: -.055em; }
-.marketing-hero h1 > span { color: var(--brand-accent); }
+.marketing-page .marketing-hero h2 { margin: 0; font-size: clamp(40px, 4.5vw, 64px); line-height: 1.08; font-weight: 750; letter-spacing: -.055em; }
+.marketing-page .marketing-hero h2 > span { color: var(--brand-accent); }
 .marketing-intro { max-width: 390px; margin-top: 26px; font-size: 22px; font-weight: 600; line-height: 1.5; letter-spacing: -.025em; color: var(--marketing-ink); }
 .marketing-hero-status { max-width: 390px; margin-top: 18px; font-size: 12px; line-height: 1.7; color: var(--marketing-muted); }
 .marketing-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin-top: 32px; }
@@ -156,7 +191,7 @@
   .marketing-nav-actions { gap: 17px; }
   .marketing-hero { grid-template-columns: 1fr; padding-block: 62px 48px; gap: 46px; }
   .marketing-hero-copy { max-width: 620px; }
-  .marketing-hero h1 { font-size: clamp(48px, 9.5vw, 70px); }
+  .marketing-page .marketing-hero h2 { font-size: clamp(48px, 9.5vw, 70px); }
   .marketing-intro { max-width: 430px; }
   .marketing-hero-preview { max-width: 650px; width: 100%; justify-self: center; }
   .preview-body { grid-template-columns: 130px minmax(0, 1fr); }
@@ -185,7 +220,7 @@
   .marketing-signin { font-size: 11px; }
   .marketing-button-small { padding-inline: 10px; gap: 6px; font-size: 10px; }
   .marketing-nav-actions { gap: 12px; }
-  .marketing-hero h1 { font-size: clamp(36px, 11vw, 46px); }
+  .marketing-page .marketing-hero h2 { font-size: clamp(36px, 11vw, 46px); }
   .marketing-intro { font-size: 18px; }
   .preview-body { grid-template-columns: 1fr; }
   .preview-watchlist { display: flex; align-items: center; padding: 8px; border-right: 0; border-bottom: 1px solid var(--brand-border); gap: 6px; }

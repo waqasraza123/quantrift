@@ -16,8 +16,7 @@ import type {
 import { FuturesScanResults } from "./FuturesScanResults";
 import styles from "./FuturesScanner.module.css";
 
-const defaultQuestion =
-  "Find me top 10 coins on Binance Futures for long and 10 for short candidates";
+const shortlistSize = 5;
 
 type FuturesScannerProps = {
   workspaceId: string;
@@ -42,7 +41,7 @@ function WorkspaceFuturesScanner({
   const [configuration, setConfiguration] = useState<FuturesScanRequest | null>(
     null,
   );
-  const [question, setQuestion] = useState(defaultQuestion);
+  const [question, setQuestion] = useState("");
   const [enabled, setEnabled] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(initialError ?? null);
@@ -64,7 +63,11 @@ function WorkspaceFuturesScanner({
           setError(response.error.message);
           return;
         }
-        setConfiguration(response.data.defaults);
+        setConfiguration({
+          ...response.data.defaults,
+          horizon: "intraday",
+          limit_per_side: shortlistSize,
+        });
         setEnabled(response.data.enabled);
       },
     );
@@ -120,8 +123,6 @@ function WorkspaceFuturesScanner({
     controller.current = request;
     setPending(true);
     setError(null);
-    setExportUrl(null);
-    setResult(null);
     const response = await scanFutures(
       workspaceId,
       {
@@ -190,10 +191,10 @@ function WorkspaceFuturesScanner({
       className={styles.panel}
       aria-label="Binance Futures screener"
     >
-      <h2>Binance Futures · Long & short candidates</h2>
+      <h2>Binance Futures shortlist</h2>
       <p className={styles.muted}>
-        Scan active USDT perpetual crypto contracts. Intraday uses 1h context
-        and 5m setups; swing uses 4h context and 1h setups.
+        Scan Binance USDT perpetuals for up to five long and five short
+        candidates using 1h trend and 5m setups.
       </p>
       {error && (
         <p role="alert" className={styles.alert}>
@@ -210,94 +211,120 @@ function WorkspaceFuturesScanner({
       )}
       {configuration && enabled && (
         <form className={styles.form} onSubmit={submit}>
-          <label>
-            Ask for a Futures shortlist
-            <input
-              aria-label="Futures question"
-              value={question}
-              maxLength={600}
-              disabled={pending}
-              onChange={(event) => setQuestion(event.target.value)}
-            />
-          </label>
-          <p className={styles.muted}>
-            Use the question above; change the count from 1 to 25 per side.
-            Choose your horizon below, or append “intraday”, “swing” or “both”
-            to the question.
-          </p>
           <div className={styles.controls}>
-            <label>
-              Horizon
-              <select
-                value={configuration.horizon}
-                disabled={pending}
-                onChange={(event) =>
-                  update("horizon", event.target.value as FuturesHorizon)
-                }
-              >
-                <option value="both">Both horizons</option>
-                <option value="intraday">Intraday · 1h / 5m</option>
-                <option value="swing">Swing · 4h / 1h</option>
-              </select>
-            </label>
-            <label>
-              Most liquid contracts
-              <input
-                type="number"
-                min={20}
-                max={100}
-                required
-                value={configuration.universe_limit}
-                disabled={pending}
-                onChange={(event) =>
-                  update("universe_limit", Number(event.target.value))
-                }
-              />
-            </label>
-            <label>
-              Min. 24h volume (USDT)
-              <input
-                type="number"
-                min={0}
-                max={1e15}
-                required
-                value={configuration.min_quote_volume_usdt}
-                disabled={pending}
-                onChange={(event) =>
-                  update("min_quote_volume_usdt", event.target.value)
-                }
-              />
-            </label>
-            <label>
-              Max. spread (bps)
-              <input
-                type="number"
-                min={0.01}
-                max={100}
-                step="0.01"
-                required
-                value={configuration.max_spread_bps}
-                disabled={pending}
-                onChange={(event) =>
-                  update("max_spread_bps", event.target.value)
-                }
-              />
-            </label>
-            <label>
-              Min. score / 100
-              <input
-                type="number"
-                min={0}
-                max={100}
-                required
-                value={configuration.min_score}
-                disabled={pending}
-                onChange={(event) => update("min_score", event.target.value)}
-              />
-            </label>
+            <button type="submit" disabled={pending || historyPending}>
+              {pending ? "Scanning Futures…" : "Scan Futures"}
+            </button>
+            {pending && (
+              <button type="button" onClick={cancel}>
+                Cancel
+              </button>
+            )}
           </div>
+          {pending && (
+            <p role="status">
+              Checking Futures quotes and finalized candles. This can take up to
+              a minute.
+            </p>
+          )}
           <details>
-            <summary>Funding & listing filters</summary>
+            <summary>Advanced scan settings</summary>
+            <label>
+              Custom scan question (optional)
+              <input
+                aria-label="Futures question"
+                placeholder="Find me top 5 coins on Binance Futures for long and 5 for short candidates"
+                value={question}
+                maxLength={600}
+                disabled={pending}
+                onChange={(event) => setQuestion(event.target.value)}
+              />
+            </label>
+            <div className={styles.controls}>
+              <label>
+                Horizon
+                <select
+                  value={configuration.horizon}
+                  disabled={pending}
+                  onChange={(event) =>
+                    update("horizon", event.target.value as FuturesHorizon)
+                  }
+                >
+                  <option value="both">Both horizons</option>
+                  <option value="intraday">Intraday · 1h / 5m</option>
+                  <option value="swing">Swing · 4h / 1h</option>
+                </select>
+              </label>
+              <label>
+                Candidates per side
+                <input
+                  type="number"
+                  min={1}
+                  max={25}
+                  required
+                  value={configuration.limit_per_side}
+                  disabled={pending}
+                  onChange={(event) =>
+                    update("limit_per_side", Number(event.target.value))
+                  }
+                />
+              </label>
+              <label>
+                Most liquid contracts
+                <input
+                  type="number"
+                  min={20}
+                  max={100}
+                  required
+                  value={configuration.universe_limit}
+                  disabled={pending}
+                  onChange={(event) =>
+                    update("universe_limit", Number(event.target.value))
+                  }
+                />
+              </label>
+              <label>
+                Min. 24h volume (USDT)
+                <input
+                  type="number"
+                  min={0}
+                  max={1e15}
+                  required
+                  value={configuration.min_quote_volume_usdt}
+                  disabled={pending}
+                  onChange={(event) =>
+                    update("min_quote_volume_usdt", event.target.value)
+                  }
+                />
+              </label>
+              <label>
+                Max. spread (bps)
+                <input
+                  type="number"
+                  min={0.01}
+                  max={100}
+                  step="0.01"
+                  required
+                  value={configuration.max_spread_bps}
+                  disabled={pending}
+                  onChange={(event) =>
+                    update("max_spread_bps", event.target.value)
+                  }
+                />
+              </label>
+              <label>
+                Min. score / 100
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  required
+                  value={configuration.min_score}
+                  disabled={pending}
+                  onChange={(event) => update("min_score", event.target.value)}
+                />
+              </label>
+            </div>
             <div className={styles.controls}>
               <label>
                 Max. absolute funding rate (fraction)
@@ -330,22 +357,6 @@ function WorkspaceFuturesScanner({
               </label>
             </div>
           </details>
-          <div className={styles.controls}>
-            <button type="submit" disabled={pending || historyPending}>
-              {pending ? "Scanning Futures…" : "Scan Futures"}
-            </button>
-            {pending && (
-              <button type="button" onClick={cancel}>
-                Cancel
-              </button>
-            )}
-          </div>
-          {pending && (
-            <p role="status">
-              Checking Futures quotes and finalized candles. This can take up to
-              a minute.
-            </p>
-          )}
         </form>
       )}
       {history.length > 0 && (

@@ -279,7 +279,10 @@ export const TerminalChart = forwardRef<
             color: candle.close >= candle.open ? "#4bb8aa70" : "#e6807970",
           })),
       );
-      const calculated = calculateChartIndicators(candles, current.indicators);
+      const calculated = calculateChartIndicators(
+        candles.filter((candle) => candle.isFinal),
+        current.indicators,
+      );
       lines.forEach((line) =>
         line.series.setData(
           calculated[line.key].map((point) => ({

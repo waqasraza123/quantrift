@@ -16,7 +16,6 @@ import {
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import { StarterContentGate } from "@/components/onboarding/StarterContentGate";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { switchWorkspace } from "@/lib/api/billing";
 import { getPublicEnv } from "@/config/env";
@@ -119,35 +118,33 @@ function Workspace({ workspaces, symbols, userId, initialError }: Props) {
   ) || "1h") as Timeframe;
   const scope = `${userId}:${workspace?.id || "none"}`;
   return (
-    <StarterContentGate workspaceId={workspace?.id} terminal>
-      <WorkspaceContent
-        key={scope}
-        workspace={workspace}
-        selectedSymbol={selectedSymbol}
-        timeframe={timeframe}
-        workspaces={workspaces}
-        symbols={symbols}
-        scope={scope}
-        initialError={initialError}
-        navigate={(changes) => {
-          const next = new URLSearchParams(params.toString());
-          if (changesHistoricalContext(next, changes)) {
-            for (const name of [
-              "researchDiscovery",
-              "researchSnapshotId",
-              "researchAction",
-              "researchExperimentId",
-            ])
-              next.delete(name);
-          }
-          Object.entries(changes).forEach(([key, value]) => {
-            if (value) next.set(key, value);
-            else next.delete(key);
-          });
-          window.history.pushState(null, "", `/terminal?${next}`);
-        }}
-      />
-    </StarterContentGate>
+    <WorkspaceContent
+      key={scope}
+      workspace={workspace}
+      selectedSymbol={selectedSymbol}
+      timeframe={timeframe}
+      workspaces={workspaces}
+      symbols={symbols}
+      scope={scope}
+      initialError={initialError}
+      navigate={(changes) => {
+        const next = new URLSearchParams(params.toString());
+        if (changesHistoricalContext(next, changes)) {
+          for (const name of [
+            "researchDiscovery",
+            "researchSnapshotId",
+            "researchAction",
+            "researchExperimentId",
+          ])
+            next.delete(name);
+        }
+        Object.entries(changes).forEach(([key, value]) => {
+          if (value) next.set(key, value);
+          else next.delete(key);
+        });
+        window.history.pushState(null, "", `/terminal?${next}`);
+      }}
+    />
   );
 }
 
@@ -913,7 +910,7 @@ function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
                   ? "Refreshing candles"
                   : latest
                     ? fresh
-                      ? "Final candle data"
+                      ? latest.isFinal ? "Final candle data" : "Forming candle"
                       : "Historical / stale data"
                     : "Waiting for market data"}
           </span>
@@ -923,7 +920,7 @@ function WorkspaceContent(props: Parameters<typeof useTerminalWorkspace>[0]) {
               ? "Sample history"
               : nativeActive || state.params.get("endTime")
                 ? "Historical view"
-                : "15s refresh"}
+                : state.liveChart ? "3s live refresh" : "15s refresh"}
           </span>
         </div>
         <div>

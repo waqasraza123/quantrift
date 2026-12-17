@@ -1,42 +1,27 @@
 import { expect, test } from "@playwright/test";
 import { setMockApiScenario } from "./fixtures/apiMocks";
 
-test("starter preparation polls a held lease and pauses after a schema failure", async ({
+test("workspace pages open without requesting starter content", async ({
   page,
   request,
 }) => {
   await setMockApiScenario(request, "ready-overview");
-  let reads = 0;
-  const writes: unknown[] = [];
+  const starterRequests: string[] = [];
   await page.route("**/workspaces/*/starter-content", async (route) => {
-    if (route.request().method() === "GET") {
-      reads++;
-      await route.fulfill({
-        json: {
-          status: "pending",
-          can_initialize: true,
-          busy: reads === 1,
-          step: 4,
-          total_steps: 22,
-          sample_data: false,
-        },
-      });
-      return;
-    }
-    writes.push(route.request().postDataJSON());
-    await route.fulfill({
-      status: 503,
-      json: { error: { code: "database_schema_incompatible" } },
-    });
+    starterRequests.push(route.request().method());
+    await route.abort();
   });
 
   await page.goto("/terminal");
-  await expect(page.getByText("Sample setup needs a database schema update.", { exact: false }))
-    .toBeVisible();
-  expect(reads).toBe(2);
-  expect(writes).toEqual([{ action: "prepare", expected_step: 4 }]);
-
-  await page.getByRole("button", { name: "Retry sample setup" }).click();
-  await expect.poll(() => writes.length).toBe(2);
-  expect(writes[1]).toEqual({ action: "prepare", expected_step: 4 });
+  await expect(
+    page.getByRole("tab", { name: "Futures", exact: true }),
+  ).toBeVisible();
+  await page.goto("/scanner");
+  await expect(
+    page.getByRole("heading", { name: "Binance Futures shortlist" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Preparing examples", { exact: false }),
+  ).toHaveCount(0);
+  expect(starterRequests).toEqual([]);
 });

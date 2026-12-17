@@ -8,12 +8,12 @@ The user's original “can i now ask this codebase to …?” wording is also ac
 question interface, not general conversational trading research. Counts from 1 through 25 must match
 on both sides. Unsupported requests return a validation error. A question may end with `intraday`,
 `swing`, or `both`; an explicit suffix overrides the horizon control. Otherwise the selected control
-applies. Both is the default and returns two independent rankings:
+applies. The one-click UI defaults to Intraday. Selecting Both returns two independent rankings:
 
 | Horizon | Context | Setup | Maximum output |
 | --- | --- | --- | --- |
-| Intraday | 1h | 5m | 10 longs + 10 shorts by default |
-| Swing | 4h | 1h | 10 longs + 10 shorts by default |
+| Intraday | 1h | 5m | 5 longs + 5 shorts per horizon |
+| Swing | 4h | 1h | 5 longs + 5 shorts per horizon |
 
 The historical Research Copilot links to this screener. Its historical tools, memory and as-of
 boundaries remain unchanged; it does not generate live rankings. Scans require an explicit action,

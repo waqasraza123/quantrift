@@ -9,7 +9,7 @@ import type {
 const defaults: FuturesScanRequest = {
   question: null,
   horizon: "both",
-  limit_per_side: 10,
+  limit_per_side: 5,
   universe_limit: 100,
   min_quote_volume_usdt: "10000000",
   max_spread_bps: "10",
@@ -94,11 +94,11 @@ test("Futures question returns separate long and short evidence for both horizon
       await route.fulfill({ json: fixture() });
     }
   });
-  await page.goto("/terminal");
-  await page.getByRole("tab", { name: "Futures", exact: true }).click();
-  await expect(page.getByLabel("Futures question")).toHaveValue(
-    /top 10.*Binance Futures/,
-  );
+  await page.goto("/scanner");
+  await page.getByText("Advanced scan settings", { exact: true }).click();
+  await page
+    .getByRole("combobox", { name: "Horizon", exact: true })
+    .selectOption("both");
   await page.getByRole("button", { name: "Scan Futures", exact: true }).click();
   const intraday = page.getByRole("region", {
     name: "intraday candidates",
@@ -118,7 +118,11 @@ test("Futures question returns separate long and short evidence for both horizon
       section.getByRole("region", { name: "Short candidates", exact: true }),
     ).toContainText("ETHUSDT");
   }
-  expect(submitted).toMatchObject({ horizon: "both", limit_per_side: 10 });
+  expect(submitted).toMatchObject({
+    horizon: "both",
+    limit_per_side: 5,
+    question: null,
+  });
   await intraday.getByText("Evidence, score & cautions").first().click();
   await expect(
     intraday
@@ -151,8 +155,8 @@ test("unsupported questions show the API error without fabricated candidates", a
         },
       });
   });
-  await page.goto("/terminal");
-  await page.getByRole("tab", { name: "Futures", exact: true }).click();
+  await page.goto("/scanner");
+  await page.getByText("Advanced scan settings", { exact: true }).click();
   await page
     .getByLabel("Futures question")
     .fill("Guarantee my next winning trade");
@@ -163,4 +167,43 @@ test("unsupported questions show the API error without fabricated candidates", a
       .filter({ hasText: "supported Futures shortlist question" }),
   ).toBeVisible();
   await expect(page.getByLabel("Futures scan results")).toHaveCount(0);
+});
+
+test("one click scans five candidates per side without a question", async ({
+  page,
+  request,
+}) => {
+  await setMockApiScenario(request, "ready-overview");
+  let submitted: FuturesScanRequest | null = null;
+  await page.route("**/workspaces/*/futures-scanner/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/configuration"))
+      return route.fulfill({ json: { enabled: true, defaults } });
+    if (path.endsWith("/runs")) return route.fulfill({ json: [] });
+    const payload = route.request().postDataJSON() as FuturesScanRequest;
+    submitted = payload;
+    const response = fixture();
+    return route.fulfill({
+      json: {
+        ...response,
+        request: payload,
+        results: response.results.slice(0, 1),
+      },
+    });
+  });
+
+  await page.goto("/scanner");
+  await expect(page.getByLabel("Futures question")).toBeHidden();
+  await page.getByRole("button", { name: "Scan Futures", exact: true }).click();
+  await expect(
+    page.getByRole("region", { name: "intraday candidates" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "swing candidates" }),
+  ).toHaveCount(0);
+  expect(submitted).toMatchObject({
+    horizon: "intraday",
+    limit_per_side: 5,
+    question: null,
+  });
 });

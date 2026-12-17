@@ -31,6 +31,7 @@ async def list_candles(
     end_time: datetime,
     source_id: UUID | None = None,
     is_final: bool | None = True,
+    include_partial: bool = False,
     limit: Annotated[int, Query(ge=1, le=500)] = 500,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[CandleRead]:
@@ -42,7 +43,7 @@ async def list_candles(
         start_time=start_time,
         end_time=end_time,
         source_id=source_id,
-        is_final=is_final,
+        is_final=None if include_partial else is_final,
         limit=pagination.limit,
         offset=pagination.offset,
     )

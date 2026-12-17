@@ -212,16 +212,9 @@ compose evidence and paper-only plans but cannot execute trades or rewrite deter
   and nullable unique scan candle keys; not applied in this task. Tests added but not executed;
   latest user instruction prohibits tests/builds/checks. Runbook: `apps/api/docs/live-runtime.md`.
 
-- Empty authenticated workspaces now prepare labeled, editable starter research by default via
-  `starter_content` and `STARTER_CONTENT_ENABLED=true`. Existing market data is preserved. The
-  source-isolated template includes BTC/ETH candles for seven timeframes, deterministic hourly
-  analysis/evidence/outcomes, a paused sample scanner, watchlist/preferences, journal, brief, and
-  read models. A durable workspace lease/checkpoint prevents concurrent/repeated seeding; opt-out
-  persists. Product shells show progress/sample notices; chart exports retain a sample watermark.
-  No sample identities, credentials, billing, fake AI output, or paid generation are created.
-  Migration `202611011600_starter_content` was applied to the configured Neon database on
-  2026-11-01; `alembic current` confirmed this revision as head.
-  Details: `docs/starter-content.md`. No tests/builds run for this change.
+- Automatic starter research has been retired. Workspace pages open without sample setup and the
+  starter-content API is no longer exposed. Existing sample data and the applied migration are
+  retained. The synthetic builder remains available for historical regression fixtures.
 
 - `/terminal` is the default authenticated chart workspace, with a scoped dark/light terminal shell,
   Lightweight Charts 5.2.1, real final-candle reads, 15-second visibility-aware refresh, older-window

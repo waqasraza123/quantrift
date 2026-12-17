@@ -36,8 +36,10 @@ export async function candlePage(
   context: CandleContext,
   before?: string,
   signal?: AbortSignal,
+  includeLiveCandle = false,
 ): Promise<CandleRead[]> {
   let end = before;
+  if (!end && includeLiveCandle) end = new Date().toISOString();
   if (!end) {
     const latest = await apiGet<CandleRead>("/candles/latest", {
       signal,
@@ -65,7 +67,8 @@ export async function candlePage(
         timeframe: context.timeframe,
         start_time: new Date(startMs).toISOString(),
         end_time: new Date(endMs).toISOString(),
-        is_final: true,
+        is_final: includeLiveCandle ? undefined : true,
+        include_partial: includeLiveCandle || undefined,
         limit: 500,
       },
     }),
